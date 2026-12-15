@@ -247,6 +247,14 @@ These are illustrative demo rules, not insurer or actuarial rules. Mark them `//
 
 ---
 
+### D-39 · Dummy policies to buy, on the shared policy system
+
+- **Decision:** A claimant can buy a dummy policy from "Buy policy" (vehicle or property). Car covers: collision, theft, windscreen; home covers: break-in, fire, flood and water, storm and fallen tree. A dummy total (insured amount and monthly payment) is recomputed on the server from the cover ids. The buy saves a normal `policies` record (D-38), with the plan and flood add-on derived from the covers, and its covers and monthly payment kept in two new columns. Plate or address is required. A claim whose estimate is above the policy's sum insured is refused (400), a hard refusal and not a flag. The D-38 checks are otherwise unchanged.
+- **Why:** User request 2026-12-15: a buy page and a dummy policy to view later, so claims can be checked against an amount the policy has.
+- **Trade-offs / rejected:** A second, separate policy table (two policy systems would disagree on the same claim). Letting the browser set a price (the server recomputes it). Real premiums or wording (out of scope; `legal.noPromise` still applies). Prices are ASSUMED (A-13).
+
+---
+
 ## Working assumptions (`ASSUMED:`)
 
 Not decisions — guesses made to keep moving. Each one must be confirmed or killed before anything load-bearing is built on it. When one is resolved, delete it here and write a real ADR above.

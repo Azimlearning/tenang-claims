@@ -180,3 +180,9 @@ Decision: cover choice first; four home types plus "other"; address replaces pla
 Why (in our words): —
 Commit: —
 
+## J-25 · — · Dummy policies on the D-38 system (P7)
+Asked: "buy policy" button, a page with vehicle and property, cover choice with a dummy total that moves with the covers, a claim cannot exceed the insured amount, dummy policy details to view later (user, team chat, 2026-12-15) *(paraphrase)*
+AI gave: pure cover module and quote, buy API on the existing `policies` table, plan derived from the covers, claim refused above the sum insured, list and detail pages, D-39 (ADR)
+Decision: one policy system (D-38); the buy writes a D-38 record; over-sum is a refusal, other checks stay flags
+Why (in our words): —
+Commit: —

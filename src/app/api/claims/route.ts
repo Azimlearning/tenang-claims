@@ -7,7 +7,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { triageClaim } from "@/ai/triage";
 import { HttpError, requireRole } from "@/auth/guard";
-import { parseRinggitToSen } from "@/core/money";
+import { formatSen, parseRinggitToSen } from "@/core/money";
 import { checkClaimAgainstPolicy } from "@/core/policy";
 import { INCIDENT_KINDS, LINES, URGENT_REASONS } from "@/core/types";
 import { getStore } from "@/db/store";
@@ -58,6 +58,10 @@ export const POST = apiHandler(async (req: Request) => {
   const incident = new Date(body.incidentAt);
   const check = checkClaimAgainstPolicy(policy, { what: body.what, incidentAt: incident.toISOString(), estimatedSen }, now);
   if (check.errors.length > 0) return apiError(400, check.errors[0].message, check.errors[0].field);
+  // D-39: a claim can never ask for more than the policy insures. Hard refusal, not a flag.
+  if (estimatedSen !== null && estimatedSen > policy.sumInsuredSen) {
+    return apiError(400, t("policy.err.overSum").replace("{sum}", formatSen(policy.sumInsuredSen)), "estimate");
+  }
 
   const claim = store.createClaim(
     {

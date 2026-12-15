@@ -90,6 +90,9 @@ export class Store {
     this.ensureColumn("photos", "ai_note_json", "TEXT");
     // D-38: every claim is filed under one of the claimant's policies. Old rows keep NULL until backfillPolicyLinks().
     this.ensureColumn("claims", "policy_id", "TEXT REFERENCES policies(id)");
+    // D-39: dummy policies keep the covers chosen and the dummy monthly payment.
+    this.ensureColumn("policies", "cover_ids_json", "TEXT NOT NULL DEFAULT '[]'");
+    this.ensureColumn("policies", "monthly_sen", "INTEGER NOT NULL DEFAULT 0");
     this.initNotifications(); // D-33
   }
 
@@ -245,15 +248,16 @@ export class Store {
       id: String(r.id), holderId: String(r.holder_id), policyNo: String(r.policy_no), line: r.line === "property" ? "property" : "vehicle",
       plan: r.plan as PlanId, plate: String(r.plate ?? ""), address: String(r.address ?? ""), startsAt: String(r.starts_at), endsAt: String(r.ends_at),
       sumInsuredSen: Number(r.sum_insured_sen), excessSen: Number(r.excess_sen), addOns: JSON.parse(String(r.add_ons_json || "[]")) as AddOn[],
+      coverIds: JSON.parse(String(r.cover_ids_json || "[]")) as string[], monthlySen: Number(r.monthly_sen ?? 0),
     };
   }
   insertPolicy(p: Policy): void {
     this.db
       .prepare(
-        `INSERT INTO policies (id, holder_id, policy_no, line, plan, plate, address, starts_at, ends_at, sum_insured_sen, excess_sen, add_ons_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO policies (id, holder_id, policy_no, line, plan, plate, address, starts_at, ends_at, sum_insured_sen, excess_sen, add_ons_json, cover_ids_json, monthly_sen)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(p.id, p.holderId, p.policyNo, p.line, p.plan, p.plate, p.address, p.startsAt, p.endsAt, p.sumInsuredSen, p.excessSen, JSON.stringify(p.addOns));
+      .run(p.id, p.holderId, p.policyNo, p.line, p.plan, p.plate, p.address, p.startsAt, p.endsAt, p.sumInsuredSen, p.excessSen, JSON.stringify(p.addOns), JSON.stringify(p.coverIds ?? []), p.monthlySen ?? 0);
   }
   getPolicy(id: string): Policy | null {
     const r = this.db.prepare("SELECT * FROM policies WHERE id = ?").get(id) as Row | undefined;
