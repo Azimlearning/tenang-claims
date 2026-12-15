@@ -225,7 +225,7 @@ Canonical one-line list. Load-bearing entries are expanded as ADRs in [DECISIONS
 | D-36 | Ready-made profiles, quiz redesign, code-derived situations, code-chosen priority action, safe free-form AI cards; "Why this layout?" removed for claimants | User request 2026-12-15 |
 | D-37 | Claim photos: shrunk in the browser, uploaded after create, stored in SQLite; owner uploads, owner/officer/manager view; type by magic bytes | User bug report 2026-12-15 |
 | D-38 | Claims are filed under the claimant's own policy: policy chooser, line and plate/address from the policy, period and cover checks (errors refuse, flags warn), policy cards for claimant and officer, AI review cap | User request 2026-12-15 |
-| D-39 | Dummy policies to buy (car and home covers, dummy total) saved on the D-38 policy system; a claim above the sum insured is refused | User request 2026-12-15 |
+| D-39 | Dummy policies to buy (car and home covers, dummy total) saved on the D-38 policy system; a claim above the sum insured is flagged for the officer | User request 2026-12-15 |
 
 ---
 
