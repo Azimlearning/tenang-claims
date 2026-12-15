@@ -9,7 +9,7 @@ import { plausibleIncidentTime, resolveStoryTime } from "../core/storyTime";
 import { INCIDENT_KINDS, type IncidentKind } from "../core/types";
 import { callJsonChain, jsonSchemaOf, untrustedBlock, UNTRUSTED_RULE, type ChainDeps } from "./providers";
 
-// "Tell your story" (D-34): the claimant speaks or types what happened; this turns it into SUGGESTIONS for the report form.
+// "Tell your story" (D-35): the claimant speaks or types what happened; this turns it into SUGGESTIONS for the report form.
 // The form still belongs to the claimant: the client only fills empty fields and nothing is submitted for them.
 // Rules held in code, not left to the model:
 //   - the story only ever travels inside the delimited untrusted block;

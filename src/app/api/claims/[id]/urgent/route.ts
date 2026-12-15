@@ -11,7 +11,7 @@ import { apiHandler, json, parseBody } from "@/server/http";
 
 const Body = z.object({ reason: z.enum(URGENT_REASONS), note: z.string().trim().max(200).optional() });
 
-// The claimant marks their own open claim "super urgent" (D-30). It raises the score; an officer still decides.
+// The claimant marks their own open claim "super urgent" (D-31). It raises the score; an officer still decides.
 export const POST = apiHandler(async (req: Request, ctx: RouteContext<"/api/claims/[id]/urgent">) => {
   const user = await requireRole("claimant");
   const { id } = await ctx.params;

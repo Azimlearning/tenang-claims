@@ -124,7 +124,9 @@ export default async function ClaimPage({ params, searchParams }: PageProps<"/cl
         <h2 className="text-lg font-semibold">Your report</h2>
         <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
           <div><dt className="text-sm text-muted">When</dt><dd>{fmtDateTime(claim.incidentAt)}</dd></div>
-          <div><dt className="text-sm text-muted">Number plate</dt><dd>{claim.plate}</dd></div>
+          {claim.line === "property"
+            ? <div className="sm:col-span-2"><dt className="text-sm text-muted">Property address</dt><dd className="break-words">{claim.address}</dd></div>
+            : <div><dt className="text-sm text-muted">Number plate</dt><dd>{claim.plate}</dd></div>}
           <div><dt className="text-sm text-muted">Repair estimate</dt><dd>{pins.estimate} <PinLock what="repair estimate" /></dd></div>
           <div><dt className="text-sm text-muted">Police report</dt><dd>{claim.policeReportFiled ? "Made" : "Not yet"}</dd></div>
           <div className="sm:col-span-2"><dt className="text-sm text-muted">Your description</dt><dd className="whitespace-pre-wrap break-words">{claim.description}</dd></div>

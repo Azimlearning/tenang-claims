@@ -85,7 +85,7 @@ describe("claimUrgency", () => {
   });
 });
 
-describe("claimant super urgent (D-30)", () => {
+describe("claimant super urgent (D-31)", () => {
   it("adds 30 points with a clear reason, and nothing once the claim is closed", async () => {
     const { urgencyScore, urgencyBand } = await import("./urgency");
     const base = { status: "submitted" as const, injured: false, drivable: true, policeReportFiled: true, incidentAt: NOW, lastChangeAt: NOW };

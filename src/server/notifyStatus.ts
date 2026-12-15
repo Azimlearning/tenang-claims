@@ -9,7 +9,7 @@ import type { Status } from "../core/status";
 import { getStore } from "../db/store";
 
 /**
- * Runs after the response (D-32): writes the claimant's status notification and stores it. Never throws.
+ * Runs after the response (D-33): writes the claimant's status notification and stores it. Never throws.
  * The claimant's own moves (answering a question) are not notified. The officer's question on "info requested"
  * is stored verbatim as the quote and is never rewritten by the AI.
  */

@@ -17,14 +17,14 @@ Entry format:
 
 - **Changed:**
   - Photos (D-29): `photos` table and store methods, `src/core/photos.ts`, `/api/claims/[id]/photos` (+ `[photoId]`), `PhotoGallery`, `PhotoGrid`, `PhotoUploader`, `photoUpload.ts`; report form uploads after create.
-  - Super urgent (D-30): claim columns, `markUrgent`, `/api/claims/[id]/urgent`, `SuperUrgent.tsx`, officer banner, `claimantUrgent` weight in `src/core/urgency.ts`.
-  - AI review (D-31): `src/ai/review.ts`, `/api/claims/[id]/review`, `AiReviewPanel.tsx`, `ClaimActions` prefill.
-  - Notifications (D-32): `src/ai/notify.ts`, `src/core/notifications.ts`, `src/server/notifyStatus.ts`, `/api/notifications` (+ `/read`), `NotificationBell.tsx`; transition route uses `after()`.
-  - Photo notes (D-33): `src/ai/vision.ts`, image input in `src/ai/providers.ts`, notes column on photos.
-  - Voice story (D-34): `src/ai/extract.ts`, `src/core/storyTime.ts`, `/api/claims/extract`, `TellYourStory.tsx`.
-  - Profiles and situations (D-35): `src/genui/profiles.ts`, `situation.ts`, `freecard.ts`, `FreeCard.tsx`, `PriorityAction.tsx`, `NeedsQuiz.tsx`, `ProfilePicker.tsx`, optional `plainWords` need; "Why this layout?" removed from claimant screens; `rogue.json` gains a FreeCard with a made-up amount.
-  - Docs: D-30–D-36, A-12, J-16–J-22, `docs/research/genui-situations.md`.
-- **Decided:** D-30 to D-36 (user requests 2026-12-15).
+  - Super urgent (D-31): claim columns, `markUrgent`, `/api/claims/[id]/urgent`, `SuperUrgent.tsx`, officer banner, `claimantUrgent` weight in `src/core/urgency.ts`.
+  - AI review (D-32): `src/ai/review.ts`, `/api/claims/[id]/review`, `AiReviewPanel.tsx`, `ClaimActions` prefill.
+  - Notifications (D-33): `src/ai/notify.ts`, `src/core/notifications.ts`, `src/server/notifyStatus.ts`, `/api/notifications` (+ `/read`), `NotificationBell.tsx`; transition route uses `after()`.
+  - Photo notes (D-34): `src/ai/vision.ts`, image input in `src/ai/providers.ts`, notes column on photos.
+  - Voice story (D-35): `src/ai/extract.ts`, `src/core/storyTime.ts`, `/api/claims/extract`, `TellYourStory.tsx`.
+  - Profiles and situations (D-36): `src/genui/profiles.ts`, `situation.ts`, `freecard.ts`, `FreeCard.tsx`, `PriorityAction.tsx`, `NeedsQuiz.tsx`, `ProfilePicker.tsx`, optional `plainWords` need; "Why this layout?" removed from claimant screens; `rogue.json` gains a FreeCard with a made-up amount.
+  - Docs: D-31–D-37, A-12, J-17–J-23, `docs/research/genui-situations.md`.
+- **Decided:** D-31 to D-37 (user requests 2026-12-15).
 - **Deviations:** the trained fraud-risk model was declined by the user for now. The "child" profile became "Helping a family member".
 - **Verified:** `npx tsc --noEmit` exit 0; `npx vitest run` 30 files, 323 tests passed. Live on `next dev` :3000 (before the last lane): photo upload 201 and view by owner/officer; super urgent moved TN-1002 to third in the queue; review route 200; vision note correct on a test image; notification bodies from OpenRouter; story extraction 2.5 s via OpenRouter; report screen live layout 1.92 s.
 - **Known issues / next steps:** microphone not tried in a real browser (needs Chrome/Edge). The keyword net is not negation-aware ("nobody was injured" sets injured). `src/db/seed.ts` does not set `plainWords` (reads as false).
@@ -35,6 +35,31 @@ Entry format:
 - **Deviations:** the plan and execution docs were written after the code; the plan itself was approved in the session first. No email status in the UI (optional in the plan, not built).
 - **Verified:** after merging main (`6388104`): `npx vitest run` 25 files, 298 tests passed; `npm run typecheck` exit 0; `npm run lint` exit 0. Before that merge, live on `next dev` with a temporary database and a local test SMTP server: report, take on, request info, answer, reassign and approve sent 6 emails to the right people; Submitted to Approved returned 409 and sent none; with the mail server stopped, a new claim was still accepted and its email was marked `failed`.
 - **Known issues / next steps:** not yet checked against a real Mailtrap inbox. `npm run build` and the e2e test were not run.
+### 2026-12-15 — P5 built: home (property) cover beside car cover (D-30)
+
+- **Changed:**
+  - Plan and execution: `docs/plans/2026-12-15-p5-property-cover.md`, `docs/execution/2026-12-15-p5-property-cover.md`.
+  - Domain: `src/core/types.ts` (`LINES`, `Line`, `kindsFor`, four home incident types with labels, `Claim.line`, `Claim.address`), `src/core/pins.ts` (home claims: no tow warning, no car deadlines, home documents), new `src/core/types.test.ts`.
+  - Store: `src/db/store.ts` (`line` and `address` columns, migrated for old databases; duplicate check by plate for cars and by address for homes; home claims stored as drivable), `src/db/seed.ts` (two fictional home claims, 14 claims in all), `src/db/store.test.ts` and `src/app/api/_lib/stats.test.ts` (counts, home-claim cases).
+  - Pinned text: `src/i18n/en.ts` (home rules and documents, marked PENDING REVIEW).
+  - GenUI: `src/genui/plan.ts` (report pins per line, field ids `address`, required and applicable fields per line, home photo angles, tow warning null for homes, CompactForm drops the other line's fields), `src/genui/explain.ts`, `src/components/genui/fieldMeta.ts`, `fields.tsx`, `StepCard.tsx`, `CompactForm.tsx` (unchanged), `formBlock.ts`, `reportForm.tsx` (line and address in the form state and request body).
+  - API: `src/app/api/claims/route.ts` (body takes `line`; the incident type must belong to the line; a plate for cars, an address for homes), `src/app/api/plan/route.ts` (`?line=`).
+  - Pages: `src/app/claim/new/page.tsx` (cover chooser at `/claim/new`, then `?line=vehicle|property`), `src/app/claim/[id]/page.tsx` and `src/app/officer/claim/[id]/page.tsx` (address or plate), `src/app/officer/dashboard/page.tsx` (duplicate note), `src/app/page.tsx` and `src/app/layout.tsx` (landing copy).
+  - AI: `src/ai/triage.ts` (line-aware prompt; mock marks fire and break-in high, as the live prompt does), `src/ai/draft.ts` (home-specific ask, no other-vehicle plate).
+  - Test helpers: `src/genui/testkit.ts`, `src/ai/triage.test.ts`, `src/core/pins.test.ts`, `scripts/record-replay.ts` (new fields).
+- **Decided:** D-30 (see DECISIONS.md). The cover is chosen first. Home types: break-in or theft at home, house fire, flood or water damage, storm or fallen tree. The address replaces the plate.
+- **Deviations:** The plan said "property rules are placeholders marked pending review". They are in place and marked. No car deadline is shown for home claims, because no home deadline has been approved. The e2e happy path still posts to the API with the default car line, so it did not need a change.
+- **Verified:**
+  - `npm run typecheck` exit 0.
+  - `npm run lint` exit 0, 0 problems.
+  - `npx vitest run`: 24 files, 284 tests passed (275 before this change, plus 9 new).
+  - Live check on a scratch database (`TENANG_DB_PATH=/tmp/p5db/t.db`, `next dev` on port 3300): `aina` posts a house-fire claim → 201, `line: property`, plate empty, address stored, `drivable: true`. A car incident type on a home claim → 400 "not part of this cover". A home claim without an address → 400. A car claim without a plate → 400. A second home claim with the same address in a different case on the same day → `duplicateOf: TN-1015`. `GET /api/plan?screen=report&line=property` → form fields `what, when, where, address, injured, police, description, estimate, photo`, no tow block. `/claim/new?line=property` → 200 "Report a home incident". `/claim/new` → 200 with the two cover choices. Officer `meiling` views `/officer/claim/TN-1015` → 200 with "Property address".
+  - Not run: Playwright e2e (browser download blocked in the sandbox), and `npm run build` (fails in the sandbox only on the Google Fonts fetch, as before).
+- **Known issues / next steps:**
+  - Home rules and documents are PENDING REVIEW. A teammate must approve or rewrite them in `src/i18n/en.ts`.
+  - The team must fill in "Why (in our words)" for D-30 and AI_JOURNAL J-16.
+  - No home deadline exists yet. If the team wants one, it needs an ADR and an ASSUMED label, like A-01.
+  - Existing databases re-seed only after `rm -rf data/`. The new columns are added automatically on start.
 
 ### 2026-12-15 — Sign-in fixes: readable input text, usernames without the "u-" prefix
 

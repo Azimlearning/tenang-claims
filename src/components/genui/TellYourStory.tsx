@@ -14,7 +14,7 @@ import { Button, Card, cx } from "../ui/primitives";
 import { FIELD_META } from "./fieldMeta";
 import { useReportForm } from "./reportForm";
 
-// "Tell your story" (D-34). The claimant speaks or types what happened; the AI suggests answers for the form.
+// "Tell your story" (D-35). The claimant speaks or types what happened; the AI suggests answers for the form.
 // Sits above the form (outside the AI plan, so a plan cannot remove it). It only fills fields that are still
 // empty, lists what it filled with a "Change" link each, and never submits anything.
 

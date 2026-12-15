@@ -129,7 +129,7 @@ export function factWords(texts: string[]): string[] {
 
 /** The facts a pin node may show, built by code from the screen's pins. Missing = the node is left out. */
 export type PinSource =
-  | { screen: "report"; rules: { key: string; text: string }[]; towWarning: { title: string; body: string } }
+  | { screen: "report"; rules: { key: string; text: string }[]; towWarning: { title: string; body: string } | null }
   | {
       screen: "track";
       statusLabel: string;
@@ -137,7 +137,7 @@ export type PinSource =
       deadlines: { key: string; ruleText: string; countdown: string; done: boolean }[];
       estimate: string;
       openQuestion: string | null;
-      towWarning: { title: string; body: string };
+      towWarning: { title: string; body: string } | null;
     };
 
 export const DEMO_PHONE = "03-0000 0000"; // synthetic number (brief §6)
@@ -145,7 +145,7 @@ export const DEMO_PHONE = "03-0000 0000"; // synthetic number (brief §6)
 export function pinValue(key: FreePinKey, src: PinSource): { label: string; value: string } | null {
   if (key === "phone") return { label: "Prefer a call?", value: `${DEMO_PHONE} (demo number)` };
   if (key === "emergency") return { label: "Emergency", value: EMERGENCY_NUMBER };
-  if (key === "towWarning") return { label: src.towWarning.title, value: src.towWarning.body };
+  if (key === "towWarning") return src.towWarning ? { label: src.towWarning.title, value: src.towWarning.body } : null;
   if (src.screen === "report") {
     if (key === "deadline:police" || key === "deadline:kfk") {
       const rule = src.rules.find((r) => r.key === (key === "deadline:kfk" ? "rule.kfk" : "rule.police"));

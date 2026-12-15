@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-16
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-23
  * Human review: — — (pending)
  */
 import { after } from "next/server";
@@ -11,7 +11,7 @@ import { INCIDENT_LABEL } from "@/core/types";
 import { getStore } from "@/db/store";
 import { apiHandler, json } from "@/server/http";
 
-// Claim photos (D-36).
+// Claim photos (D-37).
 // GET: list photo info for anyone who may read the claim (owner, officer, manager).
 // POST: the claim's owner uploads ONE photo as multipart field "photo" while the claim is open.
 
@@ -47,7 +47,7 @@ export const POST = apiHandler(async (req: Request, ctx: RouteContext<"/api/clai
 
   const saved = store.addPhoto(id, mime, bytes, user.id);
   if ("error" in saved) throw new HttpError(409, saved.error);
-  // D-33: a vision model writes the photo's notes AFTER the response, so the upload stays fast. describePhoto never throws.
+  // D-34: a vision model writes the photo's notes AFTER the response, so the upload stays fast. describePhoto never throws.
   const photoId = saved.id;
   const photoCtx = { what: INCIDENT_LABEL[claim.what], description: claim.description };
   after(async () => {

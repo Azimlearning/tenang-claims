@@ -9,7 +9,7 @@ import { numberGuard, PHOTO_ANGLES } from "../genui/plan";
 import { COVER_OR_PAYOUT } from "./draft";
 import { callJsonChain, jsonSchemaOf, untrustedBlock, UNTRUSTED_RULE, type ChainDeps } from "./providers";
 
-// AI photo notes (D-33). A vision model looks at ONE damage photo and writes short, descriptive notes: what damage is
+// AI photo notes (D-34). A vision model looks at ONE damage photo and writes short, descriptive notes: what damage is
 // visible, which recommended angles the photo shows, and whether it seems to show a vehicle at all. It never estimates
 // money, cost, cover, liability or fault. Every string goes through numberGuard (no numbers at all are pinned for a photo)
 // plus the cover/payout and money/fault filters. A blocked string is dropped and needsReview is set. Never throws.

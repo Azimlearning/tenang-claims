@@ -12,16 +12,14 @@ import type { FieldId } from "../../genui/plan";
 import { fmtDateTime, fromLocalInput } from "../claimant/format";
 import { Button, cx } from "../ui/primitives";
 import FieldControl from "./fields";
-import { FIELD_META, PLAIN_HELP, WIZARD_ORDER } from "./fieldMeta";
+import { FIELD_META, PLAIN_HELP, wizardOrder } from "./fieldMeta";
 import PinLock from "./PinLock";
 import { useReportForm, type FormValues } from "./reportForm";
 import { shell, type BlockProps } from "./context";
 
 // StepCard: ONE big question per screen (the "one step at a time" persona). The model sets tone, depth and pictures;
-// requiredFields and legal lines are pinned. Order: what, when, where, plate, injured, drivable, police, description,
-// estimate, review & submit.
-
-const TOTAL = WIZARD_ORDER.length + 1;
+// requiredFields and legal lines are pinned. Order: what, when, where, plate (or address), injured, drivable (car only),
+// police, description, estimate, review & submit.
 
 function answerText(field: FieldId, v: FormValues): string {
   switch (field) {
@@ -45,13 +43,15 @@ export default function StepCard({ slots, ctx }: BlockProps) {
   }, [step]);
 
   if (!f) return null;
+  const order = wizardOrder(f.values.line);
+  const TOTAL = order.length + 1;
   const required = (slots.requiredFields as FieldId[]) ?? [];
   const legal = (slots.legal as string[]) ?? [];
   const pictures = slots.picture === true;
   const gentle = slots.helperTone === "gentle";
   const detailed = slots.explainDepth === "detailed";
-  const review = step === WIZARD_ORDER.length;
-  const field = WIZARD_ORDER[step];
+  const review = step === order.length;
+  const field = order[step];
   const meta = review ? null : FIELD_META[field];
   const roomy = ctx.density === "roomy";
 
@@ -92,7 +92,7 @@ export default function StepCard({ slots, ctx }: BlockProps) {
 
         {review ? (
           <dl className="divide-y divide-line rounded-2xl border border-line">
-            {WIZARD_ORDER.map((fid, i) => (
+            {order.map((fid, i) => (
               <div key={fid} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3">
                 <dt className="w-full font-semibold sm:w-56">{FIELD_META[fid].label}</dt>
                 <dd className="min-w-0 flex-1 break-words">

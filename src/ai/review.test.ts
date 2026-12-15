@@ -10,7 +10,7 @@ import { buildChecklist, buildReviewPrompt, reviewClaim } from "./review";
 const NOW = new Date("2026-03-10T10:00:00.000Z");
 const clean: Claim = {
   id: "TNG-0001", claimantId: "u1", claimantName: "Test Claimant", assigneeId: "o1", assigneeName: "Test Officer", status: "in_review",
-  what: "collision", incidentAt: "2026-03-10T06:00:00.000Z", location: "Test Road", plate: "TST 1234", injured: false, drivable: true,
+  what: "collision", incidentAt: "2026-03-10T06:00:00.000Z", location: "Test Road", line: "vehicle", address: "", plate: "TST 1234", injured: false, drivable: true,
   description: "Another car hit mine at the junction and drove off slowly. I have photos of the damage.", policeReportFiled: true, estimatedSen: 120000,
   keywordHits: [], duplicateOf: null, aiHint: null, claimantUrgent: false, urgentReason: null, urgentNote: null, urgentAt: null, createdAt: "2026-03-10T07:00:00.000Z", updatedAt: "2026-03-10T08:00:00.000Z",
 };

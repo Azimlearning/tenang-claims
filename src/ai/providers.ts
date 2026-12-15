@@ -17,7 +17,7 @@ import { z } from "zod";
 export const HOP_TIMEOUT_MS = 8000;
 export type ChainSource = "openrouter" | "anthropic";
 
-/** ONE image sent alongside the text (D-33 photo notes). It goes only to the model: never logged, never stored here. */
+/** ONE image sent alongside the text (D-34 photo notes). It goes only to the model: never logged, never stored here. */
 export interface ChainImage {
   bytes: Uint8Array;
   mime: "image/jpeg" | "image/png" | "image/webp";

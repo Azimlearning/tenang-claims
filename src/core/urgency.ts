@@ -21,7 +21,7 @@ export interface UrgencyInput {
   incidentAt: Date;
   /** Time of the last status change. */
   lastChangeAt: Date;
-  /** The claimant pressed "super urgent" (D-30). ASSUMED (A-12): worth 30, so alone it is Medium; with any other reason, High. */
+  /** The claimant pressed "super urgent" (D-31). ASSUMED (A-12): worth 30, so alone it is Medium; with any other reason, High. */
   claimantUrgent?: boolean;
 }
 

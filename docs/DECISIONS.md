@@ -160,44 +160,51 @@ Status: written 2026-12-15 before the event, amended the same day after the team
 - **Decision:** Route handlers queue an email in a `notifications` table after the status change commits, and send it after the response (`after()`). SMTP through `nodemailer` to Mailtrap's sandbox inbox; with no credentials the email is logged instead. Recipients are fake `<user id>@example.test` addresses.
 - **Why:** A slow or dead mail server must not block or undo a claim decision. The sandbox inbox keeps the demo local and reaches no real person. Queuing in the routes, not in `changeStatus`, means the seed sends nothing.
 - **Trade-offs / rejected:** Sending inside `changeStatus` (rejected: ties claims to the mail server). Mailtrap's own SDK (rejected: plain SMTP can switch provider by config). The queue write is separate from the status transaction, so a crash between the two loses that email. Failed emails retry only when the next event triggers a send, up to 3 attempts.
-### D-30 · Claimant can mark a claim "super urgent"
+### D-30 · Home (property) cover beside car cover: a claim line and its own incident types
+
+- **Decision:** A claim has a `line`: `vehicle` (car, the original flow) or `property` (home). The first step of a new claim asks which one applies. Home incident types are break-in or theft at home, house fire, flood or water damage, and storm or fallen tree; `other` is shared. A home claim gives a property address instead of a plate, and its duplicate flag matches the address and the Malaysia incident day. Home claims have no tow warning, no knock-for-knock deadline and no 24-hour police deadline. Their rules and documents are pinned text marked PENDING REVIEW.
+- **Why:** The team wants the same claim flow for property. A single form with car-only questions for a house would confuse claimants. Keeping one queue lets officers see both.
+- **Trade-offs / rejected:** One form with every incident type (rejected: car-only questions would show for a house). A policy-number field instead of an address (rejected for now: the address is simpler for the demo and matches the duplicate idea). Inventing a home deadline (rejected: no rule has been approved).
+- **Why (in our words):** —
+
+### D-31 · Claimant can mark a claim "super urgent"
 
 - **Decision:** On the report form (opt-in switch) or the tracker (button), the claimant picks a fixed reason (someone is hurt, stranded, blocking the road, other) and may add a 200-character note. It adds a reason "Marked super urgent by the claimant" worth 30 points to the one score (`urgencyScore`), so the claimant, officer queue and manager view all move together. "Someone is hurt" also raises the injured flag (raise-only, like the keyword net) and shows the pinned "call 999" line. Owner only, open claims only; the note is untrusted text shown as plain text.
 - **Why:** User request 2026-12-15.
 - **Trade-offs / rejected:** Forcing High for any urgent mark (easy to abuse; alone it is Medium, with any other reason High). Weight is ASSUMED (A-12).
 
-### D-31 · AI review assistant for officers: the AI suggests, the officer decides
+### D-32 · AI review assistant for officers: the AI suggests, the officer decides
 
 - **Decision:** "Review with AI" on the officer claim view: a checklist computed in code (police report, estimate, duplicate, injury, drivable, keywords, waiting time) plus an AI recommendation (approve / request info / reject / escalate) with reasons, questions and a draft reason. "Use this suggestion" only pre-fills the action form. Code caps: approve becomes escalate if injured or duplicate, request info if the police report is missing; reject always notes that a human writes the final reason. All model text passes `numberGuard` and a cover/payout filter. No DB writes. Hidden for managers.
 - **Why:** User request 2026-12-15: AI should help officers approve faster where suitable.
 - **Trade-offs / rejected:** Auto-approve (the AI never decides facts). A trained fraud-risk model was offered and declined by the user for now.
 
-### D-32 · AI-written status notifications
+### D-33 · AI-written status notifications
 
 - **Decision:** When an officer changes a status, the transition route queues (with `after()`) a short AI-written note to the claimant, matched to their stated needs. The status, the next step and any deadline come from code; the model only words them. Every body passes `numberGuard`; on failure or no key, a fixed template from `en.ts` is used. A bell in the header lists unread notes; marking read is owner-only.
 - **Why:** User request 2026-12-15 (chosen AI feature: status updates). Brief bonus list names status-change notifications. Works beside the email outbox (D-29): the email tells the other party; this note is the claimant's in-app message.
 - **Trade-offs / rejected:** Email/SMS (no external services in the demo). Model-decided status text (status is pinned).
 
-### D-33 · AI looks at claim photos
+### D-34 · AI looks at claim photos
 
 - **Decision:** After a photo upload, a vision call (same provider chain, 12 s) writes a short note: what is visible, damaged parts, and whether it looks like a vehicle. Notes are stored on the photo row and shown under each photo; code lists missing angles from the notes. The note is advice for the officer only; it never sets a status, amount or flag.
 - **Why:** User request 2026-12-15 (chosen AI feature: AI looks at photos).
 - **Trade-offs / rejected:** Damage cost estimates from photos (money is pinned; the AI never gives amounts).
 
-### D-34 · "Tell your story": speech or text to form fields
+### D-35 · "Tell your story": speech or text to form fields
 
 - **Decision:** On the report form, the claimant speaks (browser speech recognition, Chrome/Edge) or types the story; `/api/claims/extract` asks the model for form fields. Code resolves relative times, drops plates and amounts not present in the story, and runs the keyword net raise-only, so "injured" is never lowered by the model. Filled fields are marked "Please check"; nothing is submitted without the claimant.
 - **Why:** User request 2026-12-15 (chosen AI feature: tell your story by voice).
 - **Trade-offs / rejected:** Server-side audio transcription (more cost and a paid API). Known quirk: the keyword net is not negation-aware ("nobody was injured" sets injured), on purpose.
 
-### D-35 · Ready-made profiles, situations and safe free-form AI cards
+### D-36 · Ready-made profiles, situations and safe free-form AI cards
 
 - **Decision:** Five ready-made profiles (Standard, Senior-friendly, Busy professional, Plain words, Helping a family member) set stated needs; `plainWords` is an optional need that changes wording, not a persona. "Redesign for me" is a short skippable quiz. `situationFor()` derives the situation from code facts only (injured, not drivable, night, police report due soon, first claim, closed, info requested); quiz answers can add a preview-only situation, never saved. The situation reorders the layout and is passed to the AI. A `PriorityAction` card is chosen by code and always shown when it exists. The AI may add up to two `FreeCard`s built from safe primitives (heading, text, list, steps, callout, chips, icons, divider, pins filled by code); each passes `numberGuard` and a ban on status and promise words, and a failing card is dropped alone. "Why this layout?" is removed from claimant screens and kept on the staff compare page.
 - **Why:** User requests 2026-12-15: more visible GenUI, premade profiles (elderly, busy, less educated), a question-based redesign, actions that appear earlier by situation, remove "Why this layout?". Research notes in `docs/research/genui-situations.md`.
 - **Trade-offs / rejected:** Raw model HTML or JSX (unsafe). A "child" profile became "Helping a family member" (children do not file motor claims).
 
 
-### D-36 · Claim photos are stored and shown to the claim's readers
+### D-37 · Claim photos are stored and shown to the claim's readers
 
 - **Decision:** Photos picked on the report form are shrunk in the browser (longest side 1600 px, JPEG), uploaded after the claim is created, and stored in a `photos` table (BLOB). `POST /api/claims/[id]/photos`: owner only, open claims only, 2 MB and 6 photos at most, type decided by magic bytes (JPEG/PNG/WebP only). `GET …/photos/[photoId]`: owner, officer or manager, served with the sniffed type and `nosniff`. The claimant's tracker can add more photos; the officer and manager see them on the claim view.
 - **Why:** User bug report 2026-12-15: photos never appeared on either side; the form only previewed them locally.
@@ -205,9 +212,6 @@ Status: written 2026-12-15 before the event, amended the same day after the team
 
 ---
 
-## Working assumptions (`ASSUMED:`)
-
-Not decisions — guesses made to keep moving. Each one must be confirmed or killed before anything load-bearing is built on it. When one is resolved, delete it here and write a real ADR above.
 
 ### ASSUMED business rules (brief §12: "DECISIONS.md lists each ASSUMED rule")
 
@@ -234,6 +238,10 @@ These are illustrative demo rules, not insurer or actuarial rules. Mark them `//
 | A-12 | A claimant "super urgent" mark is worth 30 points (alone Medium, with any other reason High) | Confirm with the team; change `WEIGHTS.claimantUrgent` in `src/core/urgency.ts` |
 
 ---
+
+## Working assumptions (`ASSUMED:`)
+
+Not decisions — guesses made to keep moving. Each one must be confirmed or killed before anything load-bearing is built on it. When one is resolved, delete it here and write a real ADR above.
 
 ## Advisor feedback
 

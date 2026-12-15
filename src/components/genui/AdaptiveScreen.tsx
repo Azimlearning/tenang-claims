@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useReducedMotion } from "motion/react";
 import { Check, ChevronDown, MessageCircleQuestion, RotateCcw, WandSparkles } from "lucide-react";
-import { NEED_KEYS, sameNeeds, type Needs } from "../../core/types";
+import { NEED_KEYS, sameNeeds, type Line, type Needs } from "../../core/types";
 import type { Mood, ReportPins } from "../../genui/plan";
 import type { PlanView } from "../../genui/source";
 import { needsPhrase, type PinnedFact } from "../../genui/explain";
@@ -39,6 +39,7 @@ type Phase = "idle" | "working" | "saving";
 export default function AdaptiveScreen({
   screen,
   claimId,
+  line,
   initial,
   needs,
   reportPins,
@@ -47,6 +48,8 @@ export default function AdaptiveScreen({
 }: {
   screen: "report" | "track";
   claimId?: string;
+  /** Report screen only: which cover the form is for (D-29). Sent with every redesign so the form keeps its fields. */
+  line?: Line;
   initial: PlanView;
   /** The saved needs of the person whose screen this is. */
   needs: Needs;
@@ -96,6 +99,7 @@ export default function AdaptiveScreen({
     const qs = new URLSearchParams({ screen, needs: needsParam(want) });
     if (said.length) qs.set("situation", said.join(","));
     if (claimId) qs.set("claimId", claimId);
+    if (screen === "report" && line) qs.set("line", line);
     try {
       const [res] = await Promise.all([
         fetch(`/api/plan?${qs.toString()}`, { cache: "no-store" }),

@@ -12,7 +12,7 @@ import { numberGuard } from "../genui/plan";
 import { COVER_OR_PAYOUT } from "./draft";
 import { callJsonChain, jsonSchemaOf, type ChainDeps } from "./providers";
 
-// AI-personalised status update (D-32). The title and every fact are pinned in code. The AI only writes the short body,
+// AI-personalised status update (D-33). The title and every fact are pinned in code. The AI only writes the short body,
 // shaped by the claimant's stated needs. Every body goes through numberGuard and code-side checks; any failure, or no
 // provider, gives the standard template. Never throws.
 

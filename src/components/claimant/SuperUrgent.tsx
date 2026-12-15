@@ -11,7 +11,7 @@ import { PhoneCall, Siren } from "lucide-react";
 import { URGENT_REASONS, URGENT_REASON_LABEL, type UrgentReason } from "../../core/types";
 import { t } from "../../i18n/en";
 
-// "Super urgent" (D-30): the claimant says this cannot wait. A fixed list of reasons, plus an optional short note.
+// "Super urgent" (D-31): the claimant says this cannot wait. A fixed list of reasons, plus an optional short note.
 // It raises the priority score (urgencyScore, A-12); an officer still decides everything.
 
 export interface UrgentChoice {

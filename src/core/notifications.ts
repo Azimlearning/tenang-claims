@@ -4,7 +4,7 @@
  * Human review: — — (pending)
  */
 
-// Shape of a status notification (D-32). Pure types only: the store and the UI both import this.
+// Shape of a status notification (D-33). Pure types only: the store and the UI both import this.
 
 export const NOTIFICATION_SOURCES = ["openrouter", "anthropic", "template"] as const;
 export type NotificationSource = (typeof NOTIFICATION_SOURCES)[number];

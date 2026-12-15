@@ -10,7 +10,7 @@ import { dirname } from "node:path";
 import { TERMINAL, checkTransition, type Actor, type Status } from "../core/status";
 import { scanKeywords, raiseFlags } from "../core/keywords";
 import { offsetClock, type Clock } from "../core/clock";
-import { DEFAULT_NEEDS, type AiHint, type Claim, type HistoryRow, type IncidentKind, type Needs, type UrgentReason, type User } from "../core/types";
+import { DEFAULT_NEEDS, type AiHint, type Claim, type HistoryRow, type IncidentKind, type Line, type Needs, type UrgentReason, type User } from "../core/types";
 import { seed } from "./seed";
 import { chainHash, GENESIS, LEGACY } from "../core/chain";
 import { hashPassword } from "../auth/password";
@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS claims (
   id TEXT PRIMARY KEY, claimant_id TEXT NOT NULL REFERENCES users(id), assignee_id TEXT REFERENCES users(id),
   status TEXT NOT NULL, what TEXT NOT NULL, incident_at TEXT NOT NULL, location TEXT NOT NULL,
   description TEXT NOT NULL, plate TEXT NOT NULL, injured INTEGER NOT NULL, drivable INTEGER NOT NULL,
+  line TEXT NOT NULL DEFAULT 'vehicle', address TEXT NOT NULL DEFAULT '',
   police_report_filed INTEGER NOT NULL DEFAULT 0, estimated_sen INTEGER, keyword_hits_json TEXT NOT NULL DEFAULT '[]',
   duplicate_of TEXT, ai_hint_json TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
@@ -71,14 +72,17 @@ export class Store {
     this.ensureColumn("users", "password_hash", "TEXT");
     this.ensureColumn("history", "prev_hash", "TEXT");
     this.ensureColumn("history", "row_hash", "TEXT");
-    // D-30: claimant "super urgent" flag.
+    // Property cover (D-30): databases from before it get the line and address columns. Old rows are car claims.
+    this.ensureColumn("claims", "line", "TEXT NOT NULL DEFAULT 'vehicle'");
+    this.ensureColumn("claims", "address", "TEXT NOT NULL DEFAULT ''");
+    // D-31: claimant "super urgent" flag.
     this.ensureColumn("claims", "claimant_urgent", "INTEGER NOT NULL DEFAULT 0");
     this.ensureColumn("claims", "urgent_reason", "TEXT");
     this.ensureColumn("claims", "urgent_note", "TEXT");
     this.ensureColumn("claims", "urgent_at", "TEXT");
-    // D-33: AI photo notes (JSON of a PhotoNote; NULL until the model has answered).
+    // D-34: AI photo notes (JSON of a PhotoNote; NULL until the model has answered).
     this.ensureColumn("photos", "ai_note_json", "TEXT");
-    this.initNotifications(); // D-32
+    this.initNotifications(); // D-33
   }
 
   private ensureColumn(table: string, column: string, type: string): void {
@@ -243,7 +247,9 @@ export class Store {
       incidentAt: String(r.incident_at),
       location: String(r.location),
       description: String(r.description),
+      line: (r.line === "property" ? "property" : "vehicle") as Line,
       plate: String(r.plate),
+      address: String(r.address ?? ""),
       injured: !!r.injured,
       drivable: !!r.drivable,
       policeReportFiled: !!r.police_report_filed,
@@ -300,17 +306,25 @@ export class Store {
     return `TN-${1001 + Number(r.n)}`;
   }
 
-  /** Same plate + same incident date (Malaysia time) as an earlier claim → possible duplicate (practice-repo idea). */
-  findDuplicate(plate: string, incidentAt: string, excludeId?: string): string | null {
+  /**
+   * Same plate (car claims) or same address (home claims) + same incident date (Malaysia time) as an earlier
+   * claim under the same line → possible duplicate (practice-repo idea, extended for property in D-30).
+   */
+  findDuplicate(line: Line, key: string, incidentAt: string, excludeId?: string): string | null {
     const day = (iso: string) => new Date(new Date(iso).getTime() + 8 * 3600_000).toISOString().slice(0, 10);
-    const rows = this.db.prepare("SELECT id, incident_at FROM claims WHERE upper(replace(plate,' ','')) = upper(replace(?,' ','')) ORDER BY created_at").all(plate) as Row[];
+    const match = line === "property"
+      ? "line = 'property' AND lower(trim(address)) = lower(trim(?))"
+      : "line = 'vehicle' AND upper(replace(plate,' ','')) = upper(replace(?,' ',''))";
+    const rows = this.db.prepare(`SELECT id, incident_at FROM claims WHERE ${match} ORDER BY created_at`).all(key) as Row[];
     const hit = rows.find((r) => r.id !== excludeId && day(String(r.incident_at)) === day(incidentAt));
     return hit ? String(hit.id) : null;
   }
 
   createClaim(
     input: {
-      what: IncidentKind; incidentAt: string; location: string; description: string; plate: string;
+      what: IncidentKind; incidentAt: string; location: string; description: string;
+      /** Car claims give a plate; home claims give an address. Defaults to a car claim. */
+      line?: Line; plate?: string; address?: string;
       injured: boolean; drivable: boolean; policeReportFiled: boolean; estimatedSen: number | null;
       urgent?: { reason: UrgentReason; note: string | null } | null;
     },
@@ -319,20 +333,25 @@ export class Store {
     id?: string,
   ): Claim {
     const kw = scanKeywords(input.description);
+    const line: Line = input.line ?? "vehicle";
+    const plate = line === "vehicle" ? (input.plate ?? "").trim() : "";
+    const address = line === "property" ? (input.address ?? "").trim() : "";
     const flags = raiseFlags({ injured: input.injured, drivable: input.drivable }, kw);
+    // A home claim has no drivable question: it is stored as drivable and the car-only keyword does not apply.
+    const drivable = line === "vehicle" ? flags.drivable : true;
     return this.tx(() => {
       const claimId = id ?? this.nextClaimId();
-      const dup = this.findDuplicate(input.plate, input.incidentAt);
+      const dup = this.findDuplicate(line, line === "property" ? address : plate, input.incidentAt);
       const ts = now.toISOString();
       this.db
         .prepare(
           `INSERT INTO claims (id, claimant_id, assignee_id, status, what, incident_at, location, description, plate,
-           injured, drivable, police_report_filed, estimated_sen, keyword_hits_json, duplicate_of, created_at, updated_at)
-           VALUES (?, ?, NULL, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           injured, drivable, police_report_filed, estimated_sen, keyword_hits_json, duplicate_of, created_at, updated_at, line, address)
+           VALUES (?, ?, NULL, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(claimId, claimant.id, input.what, input.incidentAt, input.location, input.description, input.plate,
-          flags.injured ? 1 : 0, flags.drivable ? 1 : 0, input.policeReportFiled ? 1 : 0, input.estimatedSen,
-          JSON.stringify(kw.matched), dup, ts, ts);
+        .run(claimId, claimant.id, input.what, input.incidentAt, input.location, input.description, plate,
+          flags.injured ? 1 : 0, drivable ? 1 : 0, input.policeReportFiled ? 1 : 0, input.estimatedSen,
+          JSON.stringify(kw.matched), dup, ts, ts, line, address);
       this.appendHistory(claimId, claimant.id, null, "submitted", "Claim reported", ts);
       if (input.urgent) this.writeUrgent(claimId, input.urgent.reason, input.urgent.note, ts);
       return this.getClaim(claimId)!;
@@ -403,7 +422,7 @@ export class Store {
     this.db.prepare("UPDATE claims SET status = ?, assignee_id = ?, updated_at = ? WHERE id = ?").run(status, assigneeId, updatedAt, claimId);
   }
 
-  // ------------------------------------------------------------ super urgent (D-30)
+  // ------------------------------------------------------------ super urgent (D-31)
 
   private writeUrgent(claimId: string, reason: UrgentReason, note: string | null, at: string): void {
     // "Someone is hurt" raises the injured flag, like the keyword safety net: raise-only, never lowers.
@@ -429,7 +448,7 @@ export class Store {
     });
   }
 
-  // ------------------------------------------------------------ photos (D-36)
+  // ------------------------------------------------------------ photos (D-37)
 
   /** Store one photo. The caller has already checked owner, type (magic bytes) and size. */
   addPhoto(claimId: string, mime: PhotoMime, data: Uint8Array, uploadedBy: string): PhotoMeta | { error: string } {
@@ -457,7 +476,7 @@ export class Store {
     return r ? { mime: r.mime as PhotoMime, data: r.data as Uint8Array } : null;
   }
 
-  // ------------------------------------------------------------ notifications (D-32)
+  // ------------------------------------------------------------ notifications (D-33)
   // In-app status updates for the claimant (table app_notifications). Every read and write is scoped to user_id, so nobody sees or clears another person's.
 
   private initNotifications(): void {
@@ -514,7 +533,7 @@ export class Store {
     });
   }
 
-  /** Save the AI note for one photo (D-33). Returns false if the photo is not on that claim. */
+  /** Save the AI note for one photo (D-34). Returns false if the photo is not on that claim. */
   setPhotoNote(claimId: string, photoId: number, note: PhotoNote): boolean {
     const r = this.db.prepare("UPDATE photos SET ai_note_json = ? WHERE claim_id = ? AND id = ?").run(JSON.stringify(note), claimId, photoId);
     return Number(r.changes) > 0;

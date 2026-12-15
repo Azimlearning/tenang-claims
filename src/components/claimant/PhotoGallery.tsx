@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-16
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-23
  * Human review: — — (pending)
  */
 import { Camera } from "lucide-react";
@@ -10,7 +10,7 @@ import { PHOTO_ANGLES } from "../../genui/plan";
 import PhotoGrid from "./PhotoGrid";
 import PhotoUploader from "./PhotoUploader";
 
-// Claim photos for the claimant's tracker and the officer/manager claim view (D-36).
+// Claim photos for the claimant's tracker and the officer/manager claim view (D-37).
 // Images load from /api/claims/[id]/photos/[photoId], which checks the reader again.
 export default function PhotoGallery({
   claimId,
@@ -24,7 +24,7 @@ export default function PhotoGallery({
   photos: PhotoMeta[];
   canUpload: boolean;
   remaining: number;
-  /** AI photo notes by photo id (D-33). Missing = still pending. */
+  /** AI photo notes by photo id (D-34). Missing = still pending. */
   notes?: Record<number, PhotoNote | null>;
   audience?: "claimant" | "officer";
 }) {

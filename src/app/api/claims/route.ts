@@ -8,7 +8,7 @@ import { z } from "zod";
 import { triageClaim } from "@/ai/triage";
 import { HttpError, requireRole } from "@/auth/guard";
 import { parseRinggitToSen } from "@/core/money";
-import { URGENT_REASONS, INCIDENT_KINDS } from "@/core/types";
+import { INCIDENT_KINDS, LINES, URGENT_REASONS, kindsFor } from "@/core/types";
 import { getStore } from "@/db/store";
 import { apiHandler, json, parseBody } from "@/server/http";
 import { serverNow } from "@/app/api/_lib/common";
@@ -16,19 +16,28 @@ import { flushOutboxAfterResponse } from "@/app/api/_lib/notify";
 import { notifyClaimReceived } from "@/notify/events";
 
 // Report a claim. Length limits stop oversized input (brief §12 hardening).
-const Body = z.object({
-  what: z.enum(INCIDENT_KINDS),
-  incidentAt: z.iso.datetime({ offset: true }),
-  location: z.string().trim().min(1).max(200),
-  description: z.string().trim().min(1).max(2000),
-  plate: z.string().trim().min(1).max(15),
-  injured: z.boolean(),
-  drivable: z.boolean(),
-  policeReportFiled: z.boolean(),
-  estimate: z.string().trim().max(20).optional(),
-  /** D-30: optional "super urgent" marker from the report form. */
-  urgent: z.object({ reason: z.enum(URGENT_REASONS), note: z.string().trim().max(200).optional() }).optional(),
-});
+// D-30: a car claim needs a plate, a home claim needs an address, and each line allows only its own incident types.
+const Body = z
+  .object({
+    line: z.enum(LINES).default("vehicle"),
+    what: z.enum(INCIDENT_KINDS),
+    incidentAt: z.iso.datetime({ offset: true }),
+    location: z.string().trim().min(1).max(200),
+    description: z.string().trim().min(1).max(2000),
+    plate: z.string().trim().max(15).default(""),
+    address: z.string().trim().max(200).default(""),
+    injured: z.boolean(),
+    drivable: z.boolean(),
+    policeReportFiled: z.boolean(),
+    estimate: z.string().trim().max(20).optional(),
+    /** Optional "super urgent" marker from the report form. */
+    urgent: z.object({ reason: z.enum(URGENT_REASONS), note: z.string().trim().max(200).optional() }).optional(),
+  })
+  .superRefine((b, ctx) => {
+    if (!kindsFor(b.line).includes(b.what)) ctx.addIssue({ code: "custom", path: ["what"], message: "That incident type is not part of this cover." });
+    if (b.line === "vehicle" && !b.plate) ctx.addIssue({ code: "custom", path: ["plate"], message: "Please enter your number plate." });
+    if (b.line === "property" && !b.address) ctx.addIssue({ code: "custom", path: ["address"], message: "Please enter the property address." });
+  });
 
 export const POST = apiHandler(async (req: Request) => {
   const user = await requireRole("claimant");
@@ -47,7 +56,8 @@ export const POST = apiHandler(async (req: Request) => {
   const store = getStore();
   const claim = store.createClaim(
     {
-      what: body.what, incidentAt: incident.toISOString(), location: body.location, description: body.description, plate: body.plate,
+      line: body.line, what: body.what, incidentAt: incident.toISOString(), location: body.location, description: body.description,
+      plate: body.plate, address: body.address,
       injured: body.injured, drivable: body.drivable, policeReportFiled: body.policeReportFiled, estimatedSen,
       urgent: body.urgent ? { reason: body.urgent.reason, note: body.urgent.note || null } : null,
     },

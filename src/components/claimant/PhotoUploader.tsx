@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-16
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-23
  * Human review: — — (pending)
  */
 "use client";
@@ -10,7 +10,7 @@ import { useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { shrinkPhoto, uploadPhoto } from "./photoUpload";
 
-// "Add photos" on the claimant's tracker, e.g. when the officer asks for one more picture (D-36).
+// "Add photos" on the claimant's tracker, e.g. when the officer asks for one more picture (D-37).
 export default function PhotoUploader({ claimId, remaining }: { claimId: string; remaining: number }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);

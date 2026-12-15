@@ -16,8 +16,8 @@ describe("computeStats on the seed data", () => {
   const s = computeStats(store.listClaims(), store.listUsers(), NOW);
 
   it("counts by status and open", () => {
-    expect(Object.values(s.byStatus).reduce((a, b) => a + b, 0)).toBe(12);
-    expect(s.open).toBe(12 - s.byStatus.approved - s.byStatus.rejected);
+    expect(Object.values(s.byStatus).reduce((a, b) => a + b, 0)).toBe(14);
+    expect(s.open).toBe(14 - s.byStatus.approved - s.byStatus.rejected);
   });
   it("counts claims waiting on an officer for over 3 days", () => {
     expect(s.waitingOver3Days).toBeGreaterThan(0);

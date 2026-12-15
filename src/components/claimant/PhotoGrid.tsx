@@ -10,7 +10,7 @@ import { Sparkles, TriangleAlert } from "lucide-react";
 import { missingAngles, type PhotoMeta, type PhotoNote } from "../../core/photos";
 import { fmtDateTime } from "./format";
 
-// The photo list with the AI photo notes under each picture (D-33). Notes arrive a few seconds after an upload, so while any
+// The photo list with the AI photo notes under each picture (D-34). Notes arrive a few seconds after an upload, so while any
 // photo has none yet the grid asks the photos route again every 3 s, for about 30 s. The AI describes; the officer decides.
 const POLL_MS = 3000;
 const POLL_MAX = 10;

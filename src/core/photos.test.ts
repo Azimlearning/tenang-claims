@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-16
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-23
  * Human review: — — (pending)
  */
 import { describe, expect, it } from "vitest";

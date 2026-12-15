@@ -1,10 +1,10 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-16
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-23
  * Human review: — — (pending)
  */
 
-// Claim photos (D-36). Pure checks: the bytes decide the type, never the file name or the browser's label.
+// Claim photos (D-37). Pure checks: the bytes decide the type, never the file name or the browser's label.
 export const PHOTO_LIMITS = { maxPerClaim: 6, maxBytes: 2 * 1024 * 1024 } as const;
 
 export type PhotoMime = "image/jpeg" | "image/png" | "image/webp";
@@ -31,7 +31,7 @@ export interface PhotoMeta {
   at: string;
 }
 
-// ---------------------------------------------------------------- AI photo notes (D-33)
+// ---------------------------------------------------------------- AI photo notes (D-34)
 
 export type PhotoNoteSource = "openrouter" | "anthropic" | "mock" | "fallback";
 

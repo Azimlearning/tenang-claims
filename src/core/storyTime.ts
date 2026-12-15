@@ -4,7 +4,7 @@
  * Human review: — — (pending)
  */
 
-// "Tell your story" (D-34): turn a spoken time like "yesterday 9pm" or "this morning around 8" into an instant, in code.
+// "Tell your story" (D-35): turn a spoken time like "yesterday 9pm" or "this morning around 8" into an instant, in code.
 // Pure: "now" is passed in (from store.clock().now()), never read here. All wall-clock words are Malaysia time (UTC+8).
 // ASSUMED: "this morning" with no hour means about 8 am, "afternoon" 2 pm, "evening" 6 pm, "night" 9 pm. Those are flagged approximate.
 

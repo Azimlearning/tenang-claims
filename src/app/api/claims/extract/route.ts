@@ -9,7 +9,7 @@ import { requireRole } from "@/auth/guard";
 import { apiHandler, json, parseBody } from "@/server/http";
 import { serverNow } from "@/app/api/_lib/common";
 
-// "Tell your story" (D-34): story text in, SUGGESTIONS for the report form out. Writes nothing and creates no claim.
+// "Tell your story" (D-35): story text in, SUGGESTIONS for the report form out. Writes nothing and creates no claim.
 // extractStory never throws; with no AI keys or a failed call it answers from the offline extraction, labelled by source.
 const ExtractBody = z.object({ text: z.string().trim().min(1).max(2000) });
 

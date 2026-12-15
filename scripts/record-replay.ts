@@ -39,7 +39,7 @@ const NOW = new Date("2026-12-15T10:00:00+08:00");
 const claim: Claim = {
   id: "TN-FIXTURE", claimantId: "u-fixture", claimantName: "Fixture Claimant", assigneeId: "u-officer", assigneeName: "Officer Fixture",
   status: "info_requested", what: "hit_while_parked", incidentAt: "2026-12-14T20:00:00+08:00", location: "Fixture car park",
-  description: "Someone hit my parked car and left. The rear bumper is dented.", plate: "WXX 0000", injured: false, drivable: true,
+  description: "Someone hit my parked car and left. The rear bumper is dented.", plate: "WXX 0000", line: "vehicle", address: "", injured: false, drivable: true,
   policeReportFiled: false, estimatedSen: null, keywordHits: [], duplicateOf: null, aiHint: null, claimantUrgent: false, urgentReason: null, urgentNote: null, urgentAt: null,
   createdAt: "2026-12-14T21:00:00+08:00", updatedAt: "2026-12-15T09:00:00+08:00",
 };

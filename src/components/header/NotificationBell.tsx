@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, X } from "lucide-react";
 import type { Notification } from "../../core/notifications";
 
-// Claimant-only bell (D-32). Polls every 20 s while the tab is visible, fetches again on open, and shows one gentle
+// Claimant-only bell (D-33). Polls every 20 s while the tab is visible, fetches again on open, and shows one gentle
 // toast per new unread update. Disclosure pattern: the button toggles a region; Esc closes and returns focus to the button.
 
 const POLL_MS = 20_000;
