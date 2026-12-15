@@ -20,7 +20,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: { ...devices["Desktop Chrome"], channel: process.env.E2E_CHANNEL || undefined }, // E2E_CHANNEL=chrome uses the installed Chrome instead of Playwright's own download
       webServer: {
         command: `npm run dev -- -p ${PORT}`,
         url: `http://localhost:${PORT}`,
