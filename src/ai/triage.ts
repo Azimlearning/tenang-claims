@@ -13,9 +13,11 @@ import { callJsonChain, jsonSchemaOf, untrustedBlock, UNTRUSTED_RULE, type Chain
 // Live chain (OpenRouter → Anthropic) lives in providers.ts. This offline mock is the safe fallback
 // and must stay: the demo never depends on the network.
 
-export function mockTriage(claim: Pick<Claim, "description" | "injured" | "drivable" | "policeReportFiled" | "estimatedSen" | "plate">): AiHint {
+export function mockTriage(claim: Pick<Claim, "description" | "injured" | "drivable" | "policeReportFiled" | "estimatedSen" | "plate"> & Partial<Pick<Claim, "what" | "line">>): AiHint {
   const kw = scanKeywords(claim.description);
-  const high = claim.injured || kw.injured;
+  // Same rule as the live prompt: a fire or a break-in is high, like an injury (D-29).
+  const highKind = claim.what === "house_fire" || claim.what === "break_in";
+  const high = claim.injured || kw.injured || highKind;
   const medium = !claim.drivable || kw.notDrivable || (claim.estimatedSen ?? 0) >= 300000;
   const missing: string[] = [];
   if (!claim.policeReportFiled) missing.push("Police report");
@@ -43,22 +45,24 @@ const TriageOut = z.object({
   missingInfo: z.array(z.string().max(80)).max(5),
   confidence: z.number().min(0).max(1),
 });
-type TriageClaim = Pick<Claim, "what" | "description" | "injured" | "drivable" | "policeReportFiled" | "estimatedSen" | "plate">;
+type TriageClaim = Pick<Claim, "what" | "description" | "injured" | "drivable" | "policeReportFiled" | "estimatedSen" | "plate"> & Partial<Pick<Claim, "line">>;
 
 const SYSTEM = [
-  "You help a motor-insurance claims officer triage a new claim. You write a short hint for the officer. The officer decides everything.",
+  "You help a claims officer triage a new claim, for car (motor) or home (property) insurance. You write a short hint for the officer. The officer decides everything.",
   "Return one JSON object: suggestedPriority (low, medium or high), summary (one plain sentence, 160 characters at most), missingInfo (at most 5 short items the officer still needs), confidence (0 to 1; use a low value for vague claims).",
-  "high: anyone injured, fire, theft, or a vulnerable person. medium: car not drivable, significant damage. low: minor damage, documents only.",
+  "high: anyone injured, fire, break-in or theft, or a vulnerable person. medium: car not drivable, significant damage. low: minor damage, documents only.",
   "Use only what the claim says. Never invent facts. Never say whether the claim is covered, who is at fault, or what will be paid.",
   UNTRUSTED_RULE,
 ].join("\n");
 
 /** Exported so tests can check that claimant text only ever appears inside the delimited block. */
 export function buildTriagePrompt(claim: TriageClaim): { system: string; user: string } {
+  const home = claim.line === "property";
   const facts = [
+    `Cover: ${home ? "home (property)" : "car (motor)"}`,
     `Incident type: ${INCIDENT_LABEL[claim.what]}`,
     `Claimant ticked injured: ${claim.injured ? "yes" : "no"}`,
-    `Claimant ticked car drivable: ${claim.drivable ? "yes" : "no"}`,
+    ...(home ? [] : [`Claimant ticked car drivable: ${claim.drivable ? "yes" : "no"}`]),
     `Police report filed: ${claim.policeReportFiled ? "yes" : "no"}`,
     `Repair estimate provided: ${claim.estimatedSen == null ? "no" : "yes"}`,
   ].join("\n");

@@ -215,6 +215,7 @@ Canonical one-line list. Load-bearing entries are expanded as ADRs in [DECISIONS
 | D-26 | Manager role: team dashboard, escalation list, reassign with reason; never approves or rejects | User request 2026-12-15 |
 | D-27 | Light/dark toggle, default light, remembered in a cookie | User request 2026-12-15 |
 | D-28 | Live AI screen layouts by default; mode switch only for staff, in plain words; OpenRouter Nemotron first with reasoning off, Anthropic backup | User feedback 2026-12-15 |
+| D-29 | Home (property) cover beside car cover: claim `line`, own incident types, address instead of plate, no car deadlines on home claims; home rules PENDING REVIEW | Team agreed 2026-12-15 (cover choice first, the four home types, address field) |
 
 ---
 

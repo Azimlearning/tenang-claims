@@ -75,7 +75,7 @@ export default async function OfficerClaimPage({ params }: PageProps<"/officer/c
             <Link href={`/officer/claim/${claim.duplicateOf}`} className="font-mono font-semibold underline">
               {claim.duplicateOf}
             </Link>{" "}
-            (same plate, same incident day). Check before approving.
+            ({claim.line === "property" ? "same address" : "same plate"}, same incident day). Check before approving.
           </div>
         )}
         {alsoFlagged.length > 0 && (
@@ -100,9 +100,13 @@ export default async function OfficerClaimPage({ params }: PageProps<"/officer/c
                 <Fact label="What happened">{INCIDENT_LABEL[claim.what]}</Fact>
                 <Fact label="When">{fmtWhen(claim.incidentAt)} (MYT)</Fact>
                 <Fact label="Where">{claim.location}</Fact>
-                <Fact label="Plate">
-                  <span className="font-mono">{claim.plate}</span>
-                </Fact>
+                {claim.line === "property" ? (
+                  <Fact label="Property address">{claim.address}</Fact>
+                ) : (
+                  <Fact label="Plate">
+                    <span className="font-mono">{claim.plate}</span>
+                  </Fact>
+                )}
                 <Fact label="Injured">{claim.injured ? "Yes" : "No"}</Fact>
                 <Fact label="Car drivable">{claim.drivable ? "Yes" : "No"}</Fact>
                 <Fact label="Police report">{claim.policeReportFiled ? "Filed" : "Not filed yet"}</Fact>

@@ -23,7 +23,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Tenang — calm claims",
-  description: "Report a car accident and always know who holds your claim. Demo app, fictional data.",
+  description: "Report a car accident or a home incident and always know who holds your claim. Demo app, fictional data.",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

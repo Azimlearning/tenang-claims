@@ -18,7 +18,7 @@ export default async function Home() {
         <div className="space-y-2">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Tenang</h1>
           <p className="text-lg text-muted">
-            A calm way to report a car accident: the screens adapt to you, and you always know who holds your claim and by when.
+            A calm way to report a car accident or a home incident: the screens adapt to you, and you always know who holds your claim and by when.
           </p>
         </div>
       </section>

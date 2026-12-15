@@ -57,7 +57,7 @@ describe("buildPins", () => {
     expect(p.estimate).toBe("RM 1,450.50");
     expect(p.legal).toContain(t("legal.noPromise"));
     expect(p.requiredDocuments).toHaveLength(4);
-    expect(p.towWarning.title).toBe(t("tow.title"));
+    expect(p.towWarning?.title).toBe(t("tow.title"));
   });
 
   it("numbers lists every number in pinned text, so the guard can allow them", () => {

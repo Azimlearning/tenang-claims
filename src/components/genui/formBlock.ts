@@ -3,7 +3,7 @@
  * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C
  * Human review: — — (pending)
  */
-import { FIELD_IDS, type RenderPlan, type ReportPins } from "../../genui/plan";
+import { type RenderPlan, type ReportPins } from "../../genui/plan";
 import type { Needs } from "../../core/types";
 
 // The report form must always exist, whatever plan came back (the model must never be able to remove it).
@@ -19,7 +19,7 @@ export function ensureFormBlock(plan: RenderPlan, pins: ReportPins, needs: Needs
     slots:
       want === "StepCard"
         ? { helperTone: "gentle", picture: needs.pictures, explainDepth: "short", ...pinned }
-        : { grouping: "single", fieldOrder: [...FIELD_IDS], ...pinned },
+        : { grouping: "single", fieldOrder: [...pins.applicableFields], ...pinned },
   };
   const firstFormAt = plan.blocks.findIndex((b) => isForm(b.component));
   const rest = plan.blocks.filter((b) => !isForm(b.component));

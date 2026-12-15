@@ -3,12 +3,12 @@
  * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-03
  * Human review: — — (pending)
  */
-import { REQUIRED_DOC_KEYS, t, type TextKey } from "../i18n/en";
+import { REQUIRED_DOC_KEYS, REQUIRED_HOME_DOC_KEYS, t, type TextKey } from "../i18n/en";
 import { countdown, infoReplyDue, kfkNoticeDue, policeReportDue } from "./deadlines";
 import { holderFor, type Holder } from "./holder";
 import { formatSen } from "./money";
 import { STATUS_LABEL, availableMoves, type Status } from "./status";
-import type { Claim, HistoryRow } from "./types";
+import type { Claim, HistoryRow, Line } from "./types";
 
 // buildPins(claim, history, now): the facts the UI must show, identical for every persona (D-06).
 // Pure: same inputs → same output. The GenUI layer may arrange these, never change them.
@@ -25,6 +25,7 @@ export interface PinnedDeadline {
 
 export interface Pins {
   claimId: string;
+  line: Line;
   status: Status;
   statusLabel: string;
   /** Every status in order, for the parcel-style tracker. */
@@ -39,7 +40,8 @@ export interface Pins {
   /** The latest question from the officer, when waiting on the claimant. */
   openQuestion: string | null;
   legal: string[];
-  towWarning: { title: string; body: string };
+  /** Car claims only: the tow-truck warning. Null for home claims. */
+  towWarning: { title: string; body: string } | null;
   /** Every number that appears in a pinned value. numberGuard allows only these. */
   numbers: string[];
 }
@@ -64,10 +66,15 @@ export function buildPins(claim: Claim, history: HistoryRow[], now: Date): Pins 
     return { key, ruleKey, ruleText: t(ruleKey), dueAt: due.toISOString(), countdown: done ? "done" : c.text, overdue: !done && c.overdue, done };
   };
   const closed = claim.status === "approved" || claim.status === "rejected";
-  const deadlines: PinnedDeadline[] = [
-    mk("police", "rule.police", policeReportDue(incident), claim.policeReportFiled || closed),
-    mk("kfk", "rule.kfk", kfkNoticeDue(incident), true /* reporting here counts as notice */),
-  ];
+  // Car claims: the 24-hour police report and the knock-for-knock notice (ASSUMED rules, A-01, A-02).
+  // Home claims: neither applies. Their rules are pending review (D-29), so no deadline is invented for them.
+  const isCar = claim.line !== "property";
+  const deadlines: PinnedDeadline[] = isCar
+    ? [
+      mk("police", "rule.police", policeReportDue(incident), claim.policeReportFiled || closed),
+      mk("kfk", "rule.kfk", kfkNoticeDue(incident), true /* reporting here counts as notice */),
+    ]
+    : [];
   let openQuestion: string | null = null;
   let holderDueAt: string | null = null;
   if (claim.status === "info_requested") {
@@ -88,6 +95,7 @@ export function buildPins(claim: Claim, history: HistoryRow[], now: Date): Pins 
 
   const pins: Omit<Pins, "numbers"> = {
     claimId: claim.id,
+    line: claim.line,
     status: claim.status,
     statusLabel: STATUS_LABEL[claim.status],
     steps,
@@ -102,17 +110,17 @@ export function buildPins(claim: Claim, history: HistoryRow[], now: Date): Pins 
     holderDueAt,
     deadlines,
     estimate: formatSen(claim.estimatedSen),
-    requiredDocuments: REQUIRED_DOC_KEYS.map(t),
+    requiredDocuments: (isCar ? REQUIRED_DOC_KEYS : REQUIRED_HOME_DOC_KEYS).map(t),
     claimantActions,
     openQuestion,
     legal: [t("legal.noPromise"), t("rule.footnote")],
-    towWarning: { title: t("tow.title"), body: t("tow.body") },
+    towWarning: isCar ? { title: t("tow.title"), body: t("tow.body") } : null,
   };
 
   // Collect numbers from every pinned string value (not from timestamps' machine format).
   const texts: string[] = [
     pins.claimId, pins.estimate, ...pins.deadlines.flatMap((d) => [d.ruleText, d.countdown]),
-    ...pins.requiredDocuments, ...pins.legal, pins.towWarning.body, pins.holder.label,
+    ...pins.requiredDocuments, ...pins.legal, ...(pins.towWarning ? [pins.towWarning.body] : []), pins.holder.label,
   ];
   const numbers = [...new Set(texts.flatMap(extractNumbers))];
   return { ...pins, numbers };

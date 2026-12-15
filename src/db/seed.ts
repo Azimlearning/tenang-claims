@@ -4,11 +4,11 @@
  * Human review: — — (pending: all names, plates and places are fictional)
  */
 import type { Store } from "./store";
-import type { IncidentKind, User } from "../core/types";
+import type { IncidentKind, Line, User } from "../core/types";
 import type { Status } from "../core/status";
 import { HOUR_MS } from "../core/clock";
 
-// 12 fictional claims across all statuses, 2 claimants, 2 officers, 1 manager (docs/BRIEF.md §5).
+// 14 fictional claims (12 car, 2 home) across all statuses, 2 claimants, 2 officers, 1 manager (docs/BRIEF.md §5).
 // History is created through changeStatus(), so even seed data obeys the transition table.
 
 export const SEED_USERS: User[] = [
@@ -27,7 +27,11 @@ interface Spec {
   incidentHoursAgo: number;
   location: string;
   description: string;
+  /** Car claims only. Empty for home claims. */
   plate: string;
+  /** Home claims only (D-29). */
+  line?: Line;
+  address?: string;
   injured?: boolean;
   drivable?: boolean;
   police?: boolean;
@@ -124,6 +128,17 @@ const SPECS: Spec[] = [
     plate: "BKF 8008", police: true, estimateSen: 260000,
     moves: [{ to: "in_review", by: "daniel", afterHours: 70 }],
   },
+  {
+    claimant: "aina", what: "break_in", incidentHoursAgo: 40, location: "Jalan Setia 3/4, Setia Alam",
+    description: "Back door was forced open overnight. Laptop and a camera are missing. Lock needs replacing.",
+    line: "property", address: "No. 12, Jalan Setia 3/4, Setia Alam", plate: "", police: true, estimateSen: 180000,
+  },
+  {
+    claimant: "ahmad", what: "flood_water", incidentHoursAgo: 60, location: "Taman Sri Muda, Shah Alam",
+    description: "A pipe burst in the kitchen and water reached the living room floor. Carpet and cabinets are damaged.",
+    line: "property", address: "Lot 45, Jalan Sri Muda 7, Taman Sri Muda, Shah Alam", plate: "",
+    moves: [{ to: "in_review", by: "daniel", afterHours: 5 }],
+  },
 ];
 
 export function seed(store: Store, now: Date): void {
@@ -134,7 +149,8 @@ export function seed(store: Store, now: Date): void {
     const reportedAt = new Date(incident.getTime() + 1 * HOUR_MS);
     const claim = store.createClaim(
       {
-        what: s.what, incidentAt: incident.toISOString(), location: s.location, description: s.description, plate: s.plate,
+        what: s.what, incidentAt: incident.toISOString(), location: s.location, description: s.description,
+        line: s.line ?? "vehicle", plate: s.plate, address: s.address ?? "",
         injured: s.injured ?? false, drivable: s.drivable ?? true, policeReportFiled: s.police ?? false, estimatedSen: s.estimateSen ?? null,
       },
       users.get(s.claimant)!,

@@ -41,7 +41,7 @@ export default async function DashboardPage() {
         <section aria-label="Key numbers" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Open claims" value={stats.open} />
           <Stat label="Waiting over 3 days" value={stats.waitingOver3Days} note="Waiting on an officer, no change for more than 3 days" />
-          <Stat label="Possible duplicates" value={stats.duplicates} note="Same plate, same incident day" />
+          <Stat label="Possible duplicates" value={stats.duplicates} note="Same plate or address, same incident day" />
           <Stat label="Closed claims" value={stats.byStatus.approved + stats.byStatus.rejected} />
         </section>
 

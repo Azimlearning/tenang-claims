@@ -6,8 +6,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Check, CarFront, CircleQuestionMark, KeyRound, ParkingMeter, Siren, X, type LucideIcon } from "lucide-react";
-import { INCIDENT_KINDS, INCIDENT_LABEL, type IncidentKind } from "../../core/types";
+import { Check, CarFront, CircleQuestionMark, Droplets, DoorOpen, Flame, KeyRound, ParkingMeter, Siren, TreePine, X, type LucideIcon } from "lucide-react";
+import { INCIDENT_LABEL, kindsFor, type IncidentKind } from "../../core/types";
 import type { FieldId } from "../../genui/plan";
 import { cx, inputClass } from "../ui/primitives";
 import { FIELD_META } from "./fieldMeta";
@@ -22,6 +22,10 @@ const WHAT_ICON: Record<IncidentKind, LucideIcon> = {
   collision: CarFront,
   hit_and_run: Siren,
   theft: KeyRound,
+  break_in: DoorOpen,
+  house_fire: Flame,
+  flood_water: Droplets,
+  storm_tree: TreePine,
   other: CircleQuestionMark,
 };
 
@@ -100,14 +104,14 @@ export default function FieldControl({ field, variant, pictures = false, labelle
         return wrap(
           <select {...common} value={f.values.what} onChange={(e) => f.set("what", e.target.value)}>
             <option value="">Choose…</option>
-            {INCIDENT_KINDS.map((k) => <option key={k} value={k}>{INCIDENT_LABEL[k]}</option>)}
+            {kindsFor(f.values.line).map((k) => <option key={k} value={k}>{INCIDENT_LABEL[k]}</option>)}
           </select>,
         );
       }
       return (
         <fieldset aria-labelledby={labelledBy} aria-describedby={err ? "what-err" : undefined} data-field="what" className="space-y-2">
           <div className="grid gap-3 sm:grid-cols-2">
-            {INCIDENT_KINDS.map((k) => (
+            {kindsFor(f.values.line).map((k) => (
               <Choice key={k} name="what" value={k} checked={f.values.what === k} onChange={() => f.set("what", k)} label={INCIDENT_LABEL[k]} Icon={pictures ? WHAT_ICON[k] : undefined} big invalid={!!err} />
             ))}
           </div>
@@ -120,6 +124,8 @@ export default function FieldControl({ field, variant, pictures = false, labelle
       return wrap(<input {...common} type="text" maxLength={200} autoComplete="off" value={f.values.where} onChange={(e) => f.set("where", e.target.value)} />);
     case "plate":
       return wrap(<input {...common} type="text" maxLength={20} autoComplete="off" value={f.values.plate} onChange={(e) => f.set("plate", e.target.value.toUpperCase())} />);
+    case "address":
+      return wrap(<input {...common} type="text" maxLength={200} autoComplete="street-address" value={f.values.address} onChange={(e) => f.set("address", e.target.value)} />);
     case "estimate":
       return wrap(<input {...common} type="text" inputMode="decimal" maxLength={15} autoComplete="off" value={f.values.estimate} onChange={(e) => f.set("estimate", e.target.value)} />);
     case "description":

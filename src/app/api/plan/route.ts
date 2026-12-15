@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { HttpError, requireOwnerOrOfficer, requireUser } from "@/auth/guard";
 import { buildPins } from "@/core/pins";
+import { LINES } from "@/core/types";
 import { getStore } from "@/db/store";
 import { buildReportPins, type ScreenPins } from "@/genui/plan";
 import { GENUI_MODES, defaultMode, getPlan, type GenuiMode } from "@/genui/source";
@@ -29,6 +30,8 @@ const Query = z.object({
   mode: z.enum(GENUI_MODES).optional(),
   as: z.string().max(64).optional(),
   needs: NeedsParam.optional(),
+  /** Report screen only: which cover the form is for (D-29). Defaults to a car claim. */
+  line: z.enum(LINES).optional(),
 });
 
 // The adaptive plan for a screen. Needs come from the signed-in claimant; an officer on /demo/compare may
@@ -63,7 +66,7 @@ export const GET = apiHandler(async (req: Request) => {
   let pins: ScreenPins;
   let description: string | undefined;
   if (q.screen === "report") {
-    pins = { screen: "report", pins: buildReportPins() };
+    pins = { screen: "report", pins: buildReportPins(q.line ?? "vehicle") };
   } else {
     if (!q.claimId) throw new HttpError(400, "claimId is required for the track screen.");
     const claim = requireOwnerOrOfficer(user, store.getClaim(q.claimId));

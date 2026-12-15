@@ -110,3 +110,11 @@ AI gave: lock badges on pinned values, card density per stated need, "Adapt this
 Decision: —
 Why (in our words): —
 Commit: —
+
+## J-15 · — · P5
+Asked: add home (property) cover beside car cover: break-in, house fire and similar, following the car flow (team, chat, 2026-12-15) *(paraphrase)*
+AI gave: claim `line`, home incident types, address instead of plate, home rules and documents marked PENDING REVIEW, D-29 (ADR)
+Decision: cover choice first; four home types plus "other"; address replaces plate; no car deadlines on home claims
+Why (in our words): —
+Commit: —
+

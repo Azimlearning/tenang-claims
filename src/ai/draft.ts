@@ -18,12 +18,15 @@ export interface Draft {
   source: "openrouter" | "anthropic" | "template";
 }
 
-export function templateDraft(kind: DraftKind, claim: Pick<Claim, "claimantName" | "policeReportFiled">): Draft {
+export function templateDraft(kind: DraftKind, claim: Pick<Claim, "claimantName" | "policeReportFiled"> & Partial<Pick<Claim, "line">>): Draft {
   const hello = `Hi ${claim.claimantName},`;
+  const home = claim.line === "property";
   const text = {
-    info_requested: claim.policeReportFiled
-      ? `${hello} thanks for your report. Could you upload clear photos of the damage and the other vehicle's number plate, if you have it?`
-      : `${hello} thanks for your report. Could you send us your police report reference, and photos of the damage?`,
+    info_requested: home
+      ? `${hello} thanks for your report. Could you send us clear photos of the damage and any receipts or proof of what was lost or damaged?${claim.policeReportFiled ? "" : " If it was a break-in or theft, please also send your police report reference."}`
+      : claim.policeReportFiled
+        ? `${hello} thanks for your report. Could you upload clear photos of the damage and the other vehicle's number plate, if you have it?`
+        : `${hello} thanks for your report. Could you send us your police report reference, and photos of the damage?`,
     approved: `${hello} we have reviewed your claim and approved the repair. Your officer will contact you about the workshop next.`,
     rejected: `${hello} we have reviewed your claim and cannot approve it. The reason is: <<officer to complete>>. You can reply if you think we missed something.`,
   }[kind];
@@ -40,6 +43,9 @@ const GOAL: Record<DraftKind, string> = {
   rejected: `Tell the claimant, kindly, that the officer has reviewed the claim and cannot approve it. Do not give or guess a reason: write exactly <<officer to complete>> where the reason goes. Say they can reply if they think something was missed.`,
 };
 
+// Home claims (D-29): the same kind of ask, but there is no other vehicle.
+const HOME_INFO_GOAL = "Ask the claimant, kindly and specifically, for the missing items (for example photos of the damage, receipts or proof of what was lost, or a police report reference for a break-in or theft).";
+
 const SYSTEM = [
   "You draft a short message from an insurance claims officer to a claimant. The officer will read and edit it before sending.",
   "Write in plain, warm, simple English, at most 4 short sentences. Do not include a greeting or a sign-off: they are added for you.",
@@ -49,9 +55,10 @@ const SYSTEM = [
 ].join("\n");
 
 /** Exported for tests: claimant text appears only inside the delimited block. */
-export function buildDraftPrompt(kind: DraftKind, claim: Pick<Claim, "description" | "policeReportFiled" | "estimatedSen">): { system: string; user: string } {
+export function buildDraftPrompt(kind: DraftKind, claim: Pick<Claim, "description" | "policeReportFiled" | "estimatedSen"> & Partial<Pick<Claim, "line">>): { system: string; user: string } {
   const facts = `Police report on file: ${claim.policeReportFiled ? "yes" : "no"}. Repair estimate on file: ${claim.estimatedSen == null ? "no" : "yes"}.`;
-  return { system: SYSTEM, user: `Goal: ${GOAL[kind]}\n${facts}\n\nClaimant's own words:\n${untrustedBlock(claim.description)}` };
+  const goal = kind === "info_requested" && claim.line === "property" ? HOME_INFO_GOAL : GOAL[kind];
+  return { system: SYSTEM, user: `Goal: ${goal}\n${facts}\n\nClaimant's own words:\n${untrustedBlock(claim.description)}` };
 }
 
 // Code-side guard on the model's text (the model can never be trusted to follow "never").

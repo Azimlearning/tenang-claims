@@ -157,9 +157,12 @@ Status: written 2026-12-15 before the event, amended the same day after the team
 
 ---
 
-## Working assumptions (`ASSUMED:`)
+### D-29 · Home (property) cover beside car cover: a claim line and its own incident types
 
-Not decisions — guesses made to keep moving. Each one must be confirmed or killed before anything load-bearing is built on it. When one is resolved, delete it here and write a real ADR above.
+- **Decision:** A claim has a `line`: `vehicle` (car, the original flow) or `property` (home). The first step of a new claim asks which one applies. Home incident types are break-in or theft at home, house fire, flood or water damage, and storm or fallen tree; `other` is shared. A home claim gives a property address instead of a plate, and its duplicate flag matches the address and the Malaysia incident day. Home claims have no tow warning, no knock-for-knock deadline and no 24-hour police deadline. Their rules and documents are pinned text marked PENDING REVIEW.
+- **Why:** The team wants the same claim flow for property. A single form with car-only questions for a house would confuse claimants. Keeping one queue lets officers see both.
+- **Trade-offs / rejected:** One form with every incident type (rejected: car-only questions would show for a house). A policy-number field instead of an address (rejected for now: the address is simpler for the demo and matches the duplicate idea). Inventing a home deadline (rejected: no rule has been approved).
+- **Why (in our words):** —
 
 ### ASSUMED business rules (brief §12: "DECISIONS.md lists each ASSUMED rule")
 
@@ -185,6 +188,10 @@ These are illustrative demo rules, not insurer or actuarial rules. Mark them `//
 | A-11 | Priority bands: High ≥ 50 points, Medium 20–49, Low < 20 (injury alone is High); "stuck" means waiting over 3 days | Confirm with the team before the demo; change `BAND_THRESHOLDS` in `src/core/urgency.ts` |
 
 ---
+
+## Working assumptions (`ASSUMED:`)
+
+Not decisions — guesses made to keep moving. Each one must be confirmed or killed before anything load-bearing is built on it. When one is resolved, delete it here and write a real ADR above.
 
 ## Advisor feedback
 
