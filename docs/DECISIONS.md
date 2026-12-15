@@ -6,7 +6,7 @@
 
 An ADR is worth writing when the decision (a) is expensive to reverse, (b) will look arbitrary to a future reader, or (c) had a real alternative someone will propose again. Everything else is just a commit message.
 
-Status: written 2026-12-15, before the event. Nothing is built yet. D-01, D-03, D-12, D-13 and D-17 stay one-liners in the PRD.
+Status: written 2026-12-15 before the event, amended the same day after the team's decisions (C1–C6). Code is being built now; see `TASKS.md`. D-01, D-03, D-12, D-13 and D-17 stay one-liners in the PRD.
 
 ---
 
@@ -17,6 +17,7 @@ Status: written 2026-12-15, before the event. Nothing is built yet. D-01, D-03, 
 - **Decision:** Store claims, history and users in `node:sqlite`. At 0:25, a 5-minute spike proves it opens, writes and reads inside a Next.js route handler (`export const runtime = "nodejs"`). If it fails, switch at once to a JSON file with atomic write and log the switch.
 - **Why:** Built into Node 24, so nothing to install on Windows. Gives real transactions for D-05 (brief §4).
 - **Trade-offs / rejected:** A native SQLite package (install risk on Windows laptops). The JSON fallback has no real transactions; it is only a demo lifeline. Depends on A-06.
+- **Spike result (2026-12-15):** `node:sqlite` works in plain Node 24.11. It prints an ExperimentalWarning. The route-handler check (A-06) is still pending.
 
 ### D-04 · State machine is a transition table; illegal jump → HTTP 409
 
@@ -33,20 +34,20 @@ Status: written 2026-12-15, before the event. Nothing is built yet. D-01, D-03, 
 
 ### D-06 · SLOTS + PINS generative UI
 
-- **Decision:** The model returns only a LayoutPlan: ordered `{ component, slots }` blocks from a vetted catalog, slots bounded by Zod. `mergePins()` overwrites every pinned field from `core/pins.ts`. `numberGuard()` rejects model text containing a number not in the pins. Any failure → the persona's preset, and log why. Unknown component → skip + log.
+- **Decision:** The model returns only a LayoutPlan: ordered `{ component, slots }` blocks from a vetted catalog, slots bounded by Zod. `mergePins()` overwrites every pinned field from `core/pins.ts`. `numberGuard()` rejects model text containing a number not in the pins. Any failure → persona preset + log. Unknown component → skip + log.
 - **Why:** The screen adapts to stated needs while statuses, actions, deadlines, money, documents and legal text stay identical for everyone (brief §2, §6). The rogue fixture proves it on stage.
 - **Trade-offs / rejected:** Letting the model write markup or free text (cannot be verified). Fixed screens per persona only (no adaptivity story). Pattern credited to earlier projects (SLOTS + PINS catalog; number guard from Plant Load Radar) — adapted, not copied.
 
-### D-07 · GENUI_MODE = preset | replay | live; demo runs on preset
+### D-07 · GENUI_MODE = preset | replay | live | rogue; demo runs on preset
 
-- **Decision:** Mode set in `.env.local` (default `preset`) and from a small dev toggle. The UI badge shows "AI plan", "Replayed plan" or "Preset (AI unavailable)".
+- **Decision:** Mode set in `.env.local` (default `preset`) and from a small dev toggle. `rogue` is the on-stage fixture that tries to break the pins. The UI badge shows "AI plan", "Replayed plan" or "Preset (AI unavailable)".
 - **Why:** No network dependency on stage; replay still shows real model output (brief §6, §11).
 - **Trade-offs / rejected:** Live-only demo (Wi-Fi and free-tier risk). Practice repo's offline mock mode is the precedent (idea 2).
 
 ### D-08 · Live chain: OpenRouter Nemotron free → Anthropic Haiku → preset, 8 s per hop
 
 - **Decision:** (1) OpenRouter via the `openai` npm SDK, `baseURL: https://openrouter.ai/api/v1`, model `nvidia/nemotron-3.5-super-vl:free`; ask for JSON only, validate with Zod, retry once with the error. (2) `@anthropic-ai/sdk`, `claude-haiku-5-5`, tool use with the schema as `input_schema`. (3) The persona preset. 8-second timeout per hop.
-- **Why:** Free first; a reliable structured-output backup; never stuck. The model id comes from a check of https://openrouter.ai/api/v1/models on 2026-12-15: `nvidia/nemotron-3.5-super-vl:free` was the only free Nemotron listing `response_format` + `structured_outputs`.
+- **Why:** Free first; a reliable structured-output backup; never stuck. The model id comes from a check of https://openrouter.ai/api/v1/models on 2026-12-15: `nvidia/nemotron-3.5-super-vl:free` was the only free Nemotron listing `response_format` + `structured_outputs` (AI_JOURNAL J-01).
 - **Trade-offs / rejected:** `nvidia/nemotron-3.5-lightning:free`, `nvidia/nemotron-3-ultra-550b-a55b:free`, `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` list `tools` only — no structured outputs. Free models rotate (A-07). Anthropic costs money per call; it is the backup, not the main path.
 
 ### D-09 · Deterministic urgency score with reason chips
@@ -57,21 +58,21 @@ Status: written 2026-12-15, before the event. Nothing is built yet. D-01, D-03, 
 
 ### D-10 · Personas from stated needs; officer view not adaptive
 
-- **Decision:** The claimant picks needs ("Bahasa Malaysia", "Big text", "Show me pictures", "Guide me one step at a time", "I'm in a hurry"). Nothing is inferred from age. Officer screens are dense and fixed.
+- **Decision:** The claimant picks needs ("Big text", "Show me pictures", "Guide me one step at a time", "I'm in a hurry"). English only (D-21). Nothing is inferred from age. Officer screens are dense and fixed.
 - **Why:** Respectful and predictable; experts want density (brief §2).
 - **Trade-offs / rejected:** Inferring a persona from age or behaviour (stereotyping, untestable).
 
 ### D-11 · Demo sign-in + HMAC cookie + guard in every route handler
 
-- **Decision:** The landing page picks a seeded user (Pakcik Ahmad / Aina / Officer Mei Ling). Session is an HMAC-signed cookie via `node:crypto`. `requireRole()` / `requireOwnerOrOfficer()` run in EVERY route handler. A claimant cannot read another's claim or approve: 403.
+- **Decision:** The landing page picks a seeded user (Pakcik Ahmad / Aina / Officer Mei Ling / Officer Daniel). Session is an HMAC-signed cookie via `node:crypto`. `requireRole()` / `requireOwnerOrOfficer()` run in EVERY route handler. A claimant cannot read another's claim or approve: 403.
 - **Why:** Real server-side authorisation without building real auth in 3 hours (brief §5, §12).
 - **Trade-offs / rejected:** Real auth/OAuth (time, out of scope). Client-side checks only (not security). Secret via `SESSION_SECRET`, random per process if unset (A-05).
 
-### D-14 · Prep kit before the event; no app code pre-written
+### D-14 · Real build before the event, brought in (amended 2026-12-15)
 
-- **Decision:** This folder holds docs, plans and Claude Code config only. At the event a new empty repo is created; the docs/config are copied in and disclosed in the README integrity note and AI_JOURNAL J-00.
-- **Why:** Saves clock time on planning while keeping "everything built today, in this repo" true for code (brief §3, interview).
-- **Trade-offs / rejected:** Pre-writing code (breaks integrity). No prep at all (planning eats the 3-hour clock). Depends on A-09.
+- **Decision:** (C1) The team builds the real app before the event and brings it. The team's words: "Real build here, bring it." This replaces the earlier rule of a prep kit with no code.
+- **Why:** The team's decision on 2026-12-15 (C1). No further reason is recorded here.
+- **Trade-offs / rejected:** Brief §3 says "everything is built today, in this repo", and that is not met for code. The team accepted that risk, and the README integrity statement says so. Rejected: the earlier prep-kit rule. The organisers' view on pre-written code is not confirmed (A-09, superseded). Any claim about the event must say the code was written before the event, never that it was built at the event.
 
 ### D-15 · One `docs/` tree; TASKS.md doubles as STATUS
 
@@ -79,23 +80,41 @@ Status: written 2026-12-15, before the event. Nothing is built yet. D-01, D-03, 
 - **Why:** The brief already names `docs/` files as deliverables. One place to look under time pressure (interview).
 - **Trade-offs / rejected:** `refdocs/` layout (two trees, duplicate files). A separate STATUS.md (one more file to keep in sync).
 
-### D-16 · Practice repo: ideas only, no code
+### D-16 · Practice repo: feature reference; ideas ported, no code
 
-- **Decision:** Afif2473/hackathon-practice-1 (Python/FastAPI email triage) contributes ideas only. Credited in the README and in `docs/SOURCES.md`.
-- **Why:** Different stack (Python vs Next.js) and the integrity rule: reuse knowledge, never code (brief §3, interview).
-- **Trade-offs / rejected:** Extending the Python repo (wrong stack, breaks "built today"). Ideas kept: see SOURCES.md. Not adopted: duplicate detection, email-inbox input.
+- **Decision:** Afif2473/hackathon-practice-1 (Python/FastAPI email triage) is the feature reference (C3). We port its ideas into the Next.js stack and never its code: (1) AI triage hint for officers; (2) AI-drafted message that the officer edits and then sends; (3) keyword safety net that can only raise urgency, with a safe offline fallback; (4) duplicate flag and stats. Credited in the README and in `docs/SOURCES.md`.
+- **Why:** The team's decision on 2026-12-15 (C3). Integrity rule: reuse knowledge, never code (brief §3).
+- **Trade-offs / rejected:** Extending the Python repo (wrong stack). Email-inbox input is still rejected (Tenang is a form). Duplicate detection moved from rejected to adopted.
 
-### D-18 · Guards: secret hook + i18n parity test; AI-USAGE header stays a review rule
+### D-18 · Guards: secret-literal hook only; AI-USAGE header stays a review rule
 
-- **Decision:** A PreToolUse hook blocks secret literals (OpenRouter + Anthropic key patterns). A Vitest test checks `en.ts` and `ms.ts` have the same keys. The AI-USAGE header is checked in review, not by a hook.
-- **Why:** Secrets only in `.env.local` is a hard rule (brief §3). All pinned text lives in `en.ts` / `ms.ts`, so the two must stay in step (brief §5). Team chose these two guards (interview).
-- **Trade-offs / rejected:** AI-USAGE header hook (AI recommended it; team declined in the interview). The header is still required by brief §8 — checked in review.
+- **Decision:** A PreToolUse hook (`.claude/hooks/check_secrets.mjs`) blocks secret literals: OpenRouter and Anthropic key patterns, high-entropy literals near key/secret/token/password, and private key blocks. The i18n key-parity test is dropped, because English only leaves one copy of the pinned text (D-21). The AI-USAGE header is checked in review, not by a hook.
+- **Why:** Secrets only in `.env.local` is a hard rule (brief §3). The interview chose the secret hook plus a parity test; the parity test went with the English-only decision (C2).
+- **Trade-offs / rejected:** AI-USAGE header hook (AI recommended it; team declined in the interview). The header is still required by brief §8, checked in review.
 
 ### D-19 · Hook script is Node (`.mjs`), not Python
 
 - **Decision:** `.claude/hooks/check_secrets.mjs` runs on Node.
 - **Why:** Node 24 is on every teammate laptop per the brief's "Confirm before 0:20"; Python is not guaranteed (scaffold decision).
 - **Trade-offs / rejected:** Python hook (the practice repo is Python, but a missing interpreter would silently break the guard).
+
+### D-20 · cacheComponents off; create-next-app default overridden
+
+- **Decision:** `cacheComponents` stays off (C4). Pages render dynamically. No `"use cache"`. No Suspense wrapped around every cookie or DB read.
+- **Why:** create-next-app 16.5.1 enabled `cacheComponents` by default. With it on, the `runtime` export is forbidden, and the A-06 spike needs `export const runtime = "nodejs"`. Every cookie or DB read would also need Suspense. See AI_JOURNAL J-02.
+- **Trade-offs / rejected:** Keeping the default and working around it (more code, no gain for a local demo). `"use cache"` (not needed). `next.config.ts` has no explicit `cacheComponents: false` yet; it is off by Next's default. Make it explicit.
+
+### D-21 · English only; Bahasa Malaysia dropped
+
+- **Decision:** The app is English only. No `ms.ts`, no language toggle, no BM copy anywhere (C2). Pakcik Ahmad's needs are big text, one step at a time, and show me pictures. Aina's need is "I'm in a hurry".
+- **Why:** The team's decision on 2026-12-15 (C2). No further reason is recorded here.
+- **Trade-offs / rejected:** Bilingual copy, which brief §2 and §6 ask for. The execution docs had a BM-speaker review step; that step is removed. The key-parity test, which only mattered for two languages (D-18). This is a team override of the brief (AI_JOURNAL J-04).
+
+### D-22 · shadcn/ui dropped for plain Tailwind primitives
+
+- **Decision:** No shadcn/ui. Shared UI pieces live in `src/components/ui/primitives.tsx` (Button, Card, Badge, STATUS_TONE, Field, inputClass, cx), styled with the theme tokens in `src/app/globals.css` (C5).
+- **Why:** The team's decision on 2026-12-15 (C5), to save setup time. See AI_JOURNAL J-08.
+- **Trade-offs / rejected:** shadcn/ui (MIT, accessible primitives, but setup and install steps cost time). We now own a smaller set of components, so accessibility checks are manual (`docs/TESTING.md`).
 
 ---
 
@@ -119,10 +138,10 @@ These are illustrative demo rules, not insurer or actuarial rules. Mark them `//
 | Id | Assumption | Confirm by / how |
 |---|---|---|
 | A-05 | Env var names SESSION_SECRET, OPENROUTER_MODEL, ANTHROPIC_MODEL, TENANG_DB_PATH (default `./data/tenang.db`); unset SESSION_SECRET → random per-process secret with a warning — named at scaffold, not in brief | P0: fresh clone, no `.env.local`, `npm run dev` must start; `.env.example` and `docs/guides/env_setup.md` must agree |
-| A-06 | node:sqlite opens/writes/reads inside a Next.js route handler (`runtime = "nodejs"`) on Windows | 0:25 spike. Fail → JSON store (D-02), log it |
-| A-07 | `nvidia/nemotron-3.5-super-vl:free` is still listed on event day | 0:20: re-run the OpenRouter models check (https://openrouter.ai/api/v1/models); confirm it still lists `structured_outputs` |
-| A-08 | Team names, P1–P4 assignment, build start time | 0:00: fill `<<…>>` blanks in TASKS.md |
-| A-09 | Rules allow bringing pre-written planning docs (no code) if disclosed | 0:00: ask the organisers/advisor; if no, drop the kit and plan from `docs/BRIEF.md` only |
+| A-06 | node:sqlite opens/writes/reads inside a Next.js route handler (`runtime = "nodejs"`) on Windows | Plain Node 24.11 spike works (D-02). Route-handler check still pending. Fail → JSON store (D-02), log it |
+| A-07 | `nvidia/nemotron-3.5-super-vl:free` is still listed on event day | Event day: re-run the OpenRouter models check (https://openrouter.ai/api/v1/models); confirm it still lists `structured_outputs` |
+| A-08 | Team names, P1–P4 assignment, build start time | Fill the `<<…>>` blanks in TASKS.md |
+| ~~A-09~~ | ~~Rules allow bringing pre-written planning docs (no code) if disclosed~~ | **Superseded 2026-12-15 by C1** (D-14 amended): the team builds the real app before the event and brings it. The organisers' view is still unconfirmed; ask at the event and record the answer in TASKS.md |
 | A-10 | `docs/research.md` source is not in this folder; its statistics are unverified | At the event: copy `reports/Hackathon insurance problem insights.md`; verify any statistic before it goes on a slide (brief §11) |
 
 ---

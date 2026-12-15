@@ -1,5 +1,7 @@
 # Plans
 
+> Amended 2026-12-15 (C1, D-14): the real build is written before the event and brought in. Where a plan says "copy the prep kit in", read it as "bring the built repo in".
+
 > **MANDATORY:** Before implementing any non-trivial feature, a plan document must exist in this folder.
 > A plan covers **what** and **why** — goal, scope, constraints, risks, definition of done.
 > The **how** and **in what order** belongs in `docs/execution/`. When the two merge, both stop being read.
@@ -27,7 +29,7 @@ Status vocabulary: `Draft` · `In progress` · `Done` · `Blocked` · `Supersede
 
 | File | Description | Status |
 |---|---|---|
-| [2026-12-15-p0-skeleton.md](2026-12-15-p0-skeleton.md) | P0 — Skeleton runs (0:00–0:40) | Draft |
-| [2026-12-15-p1-must-haves.md](2026-12-15-p1-must-haves.md) | P1 — Must-haves green without AI (0:40–1:30) | Draft |
+| [2026-12-15-p0-skeleton.md](2026-12-15-p0-skeleton.md) | P0 — Skeleton runs (0:00–0:40) | In progress |
+| [2026-12-15-p1-must-haves.md](2026-12-15-p1-must-haves.md) | P1 — Must-haves green without AI (0:40–1:30) | In progress |
 | [2026-12-15-p2-wow-layer.md](2026-12-15-p2-wow-layer.md) | P2 — Wow layer (1:30–2:00) | Draft |
 | [2026-12-15-p3-harden-freeze.md](2026-12-15-p3-harden-freeze.md) | P3 — Harden, freeze & hand-in (2:00–3:00) | Draft |

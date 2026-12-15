@@ -4,10 +4,13 @@
  * Human review: — — (pending)
  */
 import type { AiHint, Claim } from "../core/types";
+import { z } from "zod";
 import { scanKeywords } from "../core/keywords";
+import { INCIDENT_LABEL } from "../core/types";
+import { callJsonChain, jsonSchemaOf, untrustedBlock, UNTRUSTED_RULE, type ChainDeps } from "./providers";
 
 // AI triage hint for officers (practice-repo idea, ported). Shown labelled; never changes the urgency score (D-09).
-// STUB: the AI lane adds the live chain (OpenRouter → Anthropic). This offline mock is the safe fallback
+// Live chain (OpenRouter → Anthropic) lives in providers.ts. This offline mock is the safe fallback
 // and must stay: the demo never depends on the network.
 
 export function mockTriage(claim: Pick<Claim, "description" | "injured" | "drivable" | "policeReportFiled" | "estimatedSen" | "plate">): AiHint {
@@ -29,7 +32,53 @@ export function mockTriage(claim: Pick<Claim, "description" | "injured" | "driva
   };
 }
 
-/** Never throws. Live providers come later; until then this is the mock. */
-export async function triageClaim(claim: Claim): Promise<AiHint> {
-  return mockTriage(claim);
+// ---------------------------------------------------------------- live chain
+
+const REVIEW_THRESHOLD = 0.6; // below this the officer sees "needs review" (practice repo's rule)
+const RANK = { low: 0, medium: 1, high: 2 } as const;
+
+const TriageOut = z.object({
+  suggestedPriority: z.enum(["low", "medium", "high"]),
+  summary: z.string().min(1).max(160),
+  missingInfo: z.array(z.string().max(80)).max(5),
+  confidence: z.number().min(0).max(1),
+});
+type TriageClaim = Pick<Claim, "what" | "description" | "injured" | "drivable" | "policeReportFiled" | "estimatedSen" | "plate">;
+
+const SYSTEM = [
+  "You help a motor-insurance claims officer triage a new claim. You write a short hint for the officer. The officer decides everything.",
+  "Return one JSON object: suggestedPriority (low, medium or high), summary (one plain sentence, 160 characters at most), missingInfo (at most 5 short items the officer still needs), confidence (0 to 1; use a low value for vague claims).",
+  "high: anyone injured, fire, theft, or a vulnerable person. medium: car not drivable, significant damage. low: minor damage, documents only.",
+  "Use only what the claim says. Never invent facts. Never say whether the claim is covered, who is at fault, or what will be paid.",
+  UNTRUSTED_RULE,
+].join("\n");
+
+/** Exported so tests can check that claimant text only ever appears inside the delimited block. */
+export function buildTriagePrompt(claim: TriageClaim): { system: string; user: string } {
+  const facts = [
+    `Incident type: ${INCIDENT_LABEL[claim.what]}`,
+    `Claimant ticked injured: ${claim.injured ? "yes" : "no"}`,
+    `Claimant ticked car drivable: ${claim.drivable ? "yes" : "no"}`,
+    `Police report filed: ${claim.policeReportFiled ? "yes" : "no"}`,
+    `Repair estimate provided: ${claim.estimatedSen == null ? "no" : "yes"}`,
+  ].join("\n");
+  return { system: SYSTEM, user: `${facts}\n\nClaimant's own words:\n${untrustedBlock(claim.description)}` };
+}
+
+/** Never throws. Chain → AiHint; chain null → the offline mock, labelled "fallback" and flagged for review. */
+export async function triageClaim(claim: Claim, deps?: ChainDeps): Promise<AiHint> {
+  try {
+    const { system, user } = buildTriagePrompt(claim);
+    const res = await callJsonChain({ system, user, schema: TriageOut, jsonSchema: jsonSchemaOf(TriageOut), toolName: "triage_hint" }, deps);
+    if (res) {
+      const out = res.data;
+      // Keyword safety net, raise-only (practice repo idea): a stated injury is never triaged below high.
+      const mustBeHigh = claim.injured || scanKeywords(claim.description).injured;
+      const priority = mustBeHigh && RANK[out.suggestedPriority] < RANK.high ? "high" : out.suggestedPriority;
+      return { ...out, suggestedPriority: priority, source: res.source, needsReview: out.confidence < REVIEW_THRESHOLD };
+    }
+  } catch {
+    // fall through to the mock
+  }
+  return { ...mockTriage(claim), source: "fallback", needsReview: true };
 }

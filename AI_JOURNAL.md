@@ -1,0 +1,84 @@
+# AI journal — Tenang
+
+> Every meaningful AI ask: what we asked, what the AI gave, what the team decided and why. Format: `docs/BRIEF.md §9`.
+> **Rule:** the "Why (in our words)" line is written by a teammate, in their own words. Until then it stays `—`. An AI must never write a reason for the team, and nothing is an override unless the team says so.
+> Asked lines marked *(paraphrase)* summarise the session; the exact prompt is not kept here.
+
+---
+
+## J-00 · — · PE (prep)
+Asked: `/newproject`: scaffold the docs system for the hackathon brief *(paraphrase)*
+AI gave: docs tree (PRD, DECISIONS, SOURCES, ARCHITECTURE, TESTING, SECURITY, EIGHT-QUESTIONS), TASKS.md with the clock, plan and execution docs, README and pitch drafts
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-01 · — · PE (prep)
+Asked: which Nemotron `:free` model id supports structured output *(paraphrase)*
+AI gave: resolved the id from the OpenRouter models API: `nvidia/nemotron-3.5-super-vl:free`, the only free Nemotron listing `response_format` and `structured_outputs`
+Decision: ACCEPTED by team in interview
+Why (in our words): —
+Commit: —
+
+## J-02 · — · P0
+Asked: set up the Next.js 16.5.1 app with create-next-app *(paraphrase)*
+AI gave: found that create-next-app enabled `cacheComponents` by default, which forbids the `runtime` export and needs Suspense around every cookie and DB read; proposed turning it off (D-20)
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-03 · — · P1
+Asked: write the core claim state machine and its tests *(paraphrase)*
+AI gave: transition table and checks in `src/core/status.ts`, with table tests. `npx vitest run` on 2026-12-15: 39 passed
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-04 · — · PE (interview and brief)
+Asked: — (team decision, not an AI ask). Brief §2 and §6 ask for Bahasa Malaysia copy.
+AI gave: the plan carried `en.ts` and `ms.ts`, a BM persona and a BM copy task (see `docs/execution/2026-12-15-p0-skeleton.md` T13)
+Decision: OVERRODE (team): Bahasa Malaysia dropped. English only, no `ms.ts`, no language toggle (D-21)
+Why (in our words): —
+Commit: —
+
+## J-05 · — · P1
+Asked: build the GenUI plan layer: SLOTS + PINS, number guard, presets *(paraphrase)*
+AI gave: `src/genui/plan.ts` (catalog ids, slot schemas, mergePins, numberGuard), `presets.ts`, `source.ts` (modes preset, replay, live, rogue)
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-06 · — · P1
+Asked: build the store and demo sign-in *(paraphrase)*
+AI gave: `src/db/store.ts` (`changeStatus` writes claim and history in one transaction, offset clock), `src/db/seed.ts`, `src/auth/session.ts` (HMAC cookie), `src/auth/guard.ts`
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-07 · — · P1
+Asked: the AI triage hint and the AI-drafted message *(paraphrase)*
+AI gave: stubs in `src/ai/triage.ts` and `src/ai/draft.ts` that never throw, with template fallbacks; `src/ai/providers.ts` for the OpenRouter and Anthropic hops
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-08 · — · P1
+Asked: Calm Sea theme tokens and the UI component setup *(paraphrase)*
+AI gave: theme tokens in `src/app/globals.css` and plain Tailwind primitives in `src/components/ui/primitives.tsx`
+Decision: — (team changed course: shadcn/ui dropped for these primitives, D-22)
+Why (in our words): —
+Commit: —
+
+## J-09 · — · PE (interview)
+Asked: which subagents to add to `.claude/agents/`
+AI gave: recommended `doc-keeper` and `test-runner`
+Decision: OVERRODE (team): `doc-keeper` only
+Why (in our words): —
+Commit: —
+
+## J-10 · — · PE (interview)
+Asked: which guards to add
+AI gave: recommended the secret hook and an AI-USAGE header hook
+Decision: OVERRODE (team): AI-USAGE header hook declined. Secret hook kept (D-18). The i18n parity test that was also chosen is dropped with English only (D-21).
+Why (in our words): —
+Commit: —

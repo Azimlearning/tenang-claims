@@ -9,7 +9,7 @@ The judges score a working demo first (`docs/BRIEF.md §3`). Problem A's must-ha
 
 ## What's already covered (no work needed)
 
-- From P0: scaffold, scripts, CI, `core/status.ts` + tests, storage decision (D-02), shell + picker, BM/EN copy started.
+- From P0: scaffold, scripts, CI, `core/status.ts` + tests, storage decision (D-02), shell + picker, English copy started.
 - Rules are fixed in the brief: holder table, urgency weights (A-04), deadlines (A-01..A-03), catalog MUST list (`§5`, `§6`).
 
 ## Scope
@@ -19,7 +19,7 @@ The judges score a working demo first (`docs/BRIEF.md §3`). Problem A's must-ha
 - `db/store.ts` with transactional `changeStatus` (D-05); `db/seed.ts`: 12 claims across all statuses, 2 claimants, 2 officers; seed loads on first run.
 - `auth/session.ts` + `auth/guard.ts` (D-11); called in every route handler.
 - API route handlers: Zod-validated input; 409 on illegal transitions, 403 on wrong role/owner.
-- `i18n/en.ts` + `ms.ts` complete for P1 screens + the key-parity Vitest test (D-18).
+- `i18n/en.ts` complete for P1 screens (English only, D-21; no parity test, D-18).
 - `genui/`: catalog MUST items (StepCard, CompactForm, ClaimTracker, HolderBadge, DeadlineClock, TowWarning, BuddyTip), presets for both personas, renderer, `mergePins`, `numberGuard`, plan validation — with tests (D-06).
 - Claimant: report flow, tracker, answer-info form. Officer: urgency-sorted queue, claim page with take on / request info / approve / reject + reason.
 - One Playwright happy path.
@@ -57,6 +57,6 @@ This phase is done when every line below is true and has been *observed*, not as
 - [ ] An illegal jump via `curl` returns 409 with a plain message; a claimant approving returns 403.
 - [ ] The tracker shows every change with who, from, to, reason and time.
 - [ ] The queue is sorted by urgency with reason chips; the holder badge matches `§5`.
-- [ ] `npm test` passes: status, urgency, deadlines, holder, money, pins, store transaction, guard, i18n parity, number guard, plan validation.
+- [ ] `npm test` passes: status, urgency, deadlines, holder, money, pins, store transaction, guard, number guard, plan validation.
 - [ ] `npx playwright test` passes the happy path.
 - [ ] Everything committed and pushed; CI green; 1:30 gate row filled in `TASKS.md`.

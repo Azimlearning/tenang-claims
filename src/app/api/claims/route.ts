@@ -1,0 +1,64 @@
+/**
+ * AI-USAGE: generated
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-B
+ * Human review: — — (pending)
+ */
+import { after } from "next/server";
+import { z } from "zod";
+import { triageClaim } from "@/ai/triage";
+import { HttpError, requireRole } from "@/auth/guard";
+import { parseRinggitToSen } from "@/core/money";
+import { INCIDENT_KINDS } from "@/core/types";
+import { getStore } from "@/db/store";
+import { apiHandler, json, parseBody } from "@/server/http";
+import { serverNow } from "@/app/api/_lib/common";
+
+// Report a claim. Length limits stop oversized input (brief §12 hardening).
+const Body = z.object({
+  what: z.enum(INCIDENT_KINDS),
+  incidentAt: z.iso.datetime({ offset: true }),
+  location: z.string().trim().min(1).max(200),
+  description: z.string().trim().min(1).max(2000),
+  plate: z.string().trim().min(1).max(15),
+  injured: z.boolean(),
+  drivable: z.boolean(),
+  policeReportFiled: z.boolean(),
+  estimate: z.string().trim().max(20).optional(),
+});
+
+export const POST = apiHandler(async (req: Request) => {
+  const user = await requireRole("claimant");
+  const body = await parseBody(req, Body);
+  const now = serverNow();
+
+  const incident = new Date(body.incidentAt);
+  if (incident.getTime() > now.getTime()) throw new HttpError(400, "The accident time cannot be in the future.");
+
+  let estimatedSen: number | null = null;
+  if (body.estimate) {
+    estimatedSen = parseRinggitToSen(body.estimate);
+    if (estimatedSen === null) throw new HttpError(400, "Estimate must be an amount in RM, e.g. 1450.50.");
+  }
+
+  const store = getStore();
+  const claim = store.createClaim(
+    {
+      what: body.what, incidentAt: incident.toISOString(), location: body.location, description: body.description, plate: body.plate,
+      injured: body.injured, drivable: body.drivable, policeReportFiled: body.policeReportFiled, estimatedSen,
+    },
+    user,
+    now,
+  );
+
+  // AI triage hint for officers runs after the response so reporting stays fast. It never throws and
+  // never changes the urgency score (D-09); any failure just leaves the hint empty.
+  after(async () => {
+    try {
+      store.setAiHint(claim.id, await triageClaim(claim));
+    } catch (e) {
+      console.error("[tenang] triage failed:", (e as Error).message);
+    }
+  });
+
+  return json({ claim }, 201);
+});

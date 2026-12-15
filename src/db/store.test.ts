@@ -1,0 +1,170 @@
+/**
+ * AI-USAGE: generated
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-B
+ * Human review: — — (pending)
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HOUR_MS } from "../core/clock";
+import { STATUSES } from "../core/status";
+import { seed, SEED_USERS } from "./seed";
+import { Store } from "./store";
+
+const NOW = new Date("2026-12-15T04:00:00Z");
+const MEI = { id: "u-meiling", role: "officer" as const };
+const DANIEL = { id: "u-daniel", role: "officer" as const };
+const AINA = { id: "u-aina", role: "claimant" as const };
+
+let store: Store;
+beforeEach(() => {
+  store = new Store(":memory:");
+  seed(store, NOW);
+});
+afterEach(() => vi.restoreAllMocks());
+
+const historyCount = (id: string) => store.getHistory(id).length;
+
+describe("seed", () => {
+  it("loads 12 claims and 4 users", () => {
+    expect(store.listClaims()).toHaveLength(12);
+    expect(store.listUsers()).toHaveLength(4);
+    expect(store.listUsers().map((u) => u.id).sort()).toEqual(SEED_USERS.map((u) => u.id).sort());
+  });
+  it("covers every status", () => {
+    const seen = new Set(store.listClaims().map((c) => c.status));
+    for (const s of STATUSES) expect(seen.has(s), s).toBe(true);
+  });
+  it("every claim has a history that starts at Submitted and ends at its status", () => {
+    for (const c of store.listClaims()) {
+      const h = store.getHistory(c.id);
+      expect(h[0]).toMatchObject({ fromStatus: null, toStatus: "submitted" });
+      expect(h.at(-1)!.toStatus).toBe(c.status);
+    }
+  });
+});
+
+describe("changeStatus", () => {
+  it("TN-1001 take-on: sets the assignee and writes exactly one history row", () => {
+    const before = historyCount("TN-1001");
+    const r = store.changeStatus("TN-1001", "in_review", MEI, null, NOW);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.claim).toMatchObject({ status: "in_review", assigneeId: "u-meiling", updatedAt: NOW.toISOString() });
+    expect(historyCount("TN-1001")).toBe(before + 1);
+    expect(store.getHistory("TN-1001").at(-1)).toMatchObject({ actorId: "u-meiling", fromStatus: "submitted", toStatus: "in_review", at: NOW.toISOString() });
+  });
+
+  it("illegal jump (Submitted → Approved) is 409 and adds NO history row", () => {
+    const before = store.getClaim("TN-1001")!;
+    const n = historyCount("TN-1001");
+    const r = store.changeStatus("TN-1001", "approved", MEI, "looks fine", NOW);
+    expect(r).toMatchObject({ ok: false, code: 409 });
+    expect(historyCount("TN-1001")).toBe(n);
+    expect(store.getClaim("TN-1001")).toEqual(before);
+  });
+
+  it("403, 400 and 404 also leave no trace", () => {
+    store.changeStatus("TN-1001", "in_review", MEI, null, NOW);
+    const n = historyCount("TN-1001");
+    expect(store.changeStatus("TN-1001", "approved", DANIEL, "x", NOW)).toMatchObject({ ok: false, code: 403 }); // not the assignee
+    expect(store.changeStatus("TN-1001", "approved", AINA, "x", NOW)).toMatchObject({ ok: false, code: 403 }); // claimant
+    expect(store.changeStatus("TN-1001", "approved", MEI, "  ", NOW)).toMatchObject({ ok: false, code: 400 }); // no reason
+    expect(store.changeStatus("TN-9999", "in_review", MEI, null, NOW)).toMatchObject({ ok: false, code: 404 });
+    expect(historyCount("TN-1001")).toBe(n);
+    expect(store.getClaim("TN-1001")!.status).toBe("in_review");
+  });
+
+  it("claim + history are one transaction: a failure after the claim UPDATE rolls the UPDATE back", () => {
+    store.changeStatus("TN-1001", "in_review", MEI, null, NOW);
+    const before = store.getClaim("TN-1001")!;
+    const n = historyCount("TN-1001");
+
+    // Simulate a crash at the history INSERT, i.e. AFTER the claim row was already updated inside the tx.
+    const realPrepare = store.db.prepare.bind(store.db);
+    vi.spyOn(store.db, "prepare").mockImplementation(((sql: string) => {
+      if (sql.startsWith("INSERT INTO history")) throw new Error("disk full");
+      return realPrepare(sql);
+    }) as typeof store.db.prepare);
+
+    expect(() => store.changeStatus("TN-1001", "approved", MEI, "ok", new Date(NOW.getTime() + HOUR_MS))).toThrow("disk full");
+    vi.restoreAllMocks();
+
+    expect(store.getClaim("TN-1001")).toEqual(before); // status, assignee and updatedAt all unchanged
+    expect(historyCount("TN-1001")).toBe(n);
+    // And no transaction is left open: the next change works.
+    expect(store.changeStatus("TN-1001", "approved", MEI, "ok", NOW).ok).toBe(true);
+  });
+
+  it("claimant answers an info request and the claim goes back to the same assignee", () => {
+    store.changeStatus("TN-1001", "in_review", MEI, null, NOW);
+    store.changeStatus("TN-1001", "info_requested", MEI, "Which workshop?", NOW);
+    const r = store.changeStatus("TN-1001", "in_review", AINA, "Subang Jaya", NOW);
+    expect(r.ok && r.claim.assigneeId).toBe("u-meiling");
+    expect(store.changeStatus("TN-1001", "approved", MEI, "Fine.", NOW).ok).toBe(true);
+    expect(store.getHistory("TN-1001").map((h) => h.toStatus)).toEqual(["submitted", "in_review", "info_requested", "in_review", "approved"]);
+  });
+});
+
+describe("createClaim", () => {
+  const input = (over: Record<string, unknown> = {}) => ({
+    what: "collision" as const, incidentAt: "2026-12-14T10:00:00.000Z", location: "Jalan Test", description: "Minor bump.",
+    plate: "ZZZ 9001", injured: false, drivable: true, policeReportFiled: false, estimatedSen: null, ...over,
+  });
+  const aina = SEED_USERS.find((u) => u.id === "u-aina")!;
+  let fresh: Store;
+  beforeEach(() => {
+    fresh = new Store(":memory:");
+    SEED_USERS.forEach((u) => fresh.insertUser(u));
+  });
+
+  it("starts Submitted, unassigned, with a first history row and sequential ids", () => {
+    const a = fresh.createClaim(input(), aina, NOW);
+    const b = fresh.createClaim(input({ plate: "ZZZ 9002" }), aina, NOW);
+    expect([a.id, b.id]).toEqual(["TN-1001", "TN-1002"]);
+    expect(a).toMatchObject({ status: "submitted", assigneeId: null, claimantId: "u-aina", updatedAt: NOW.toISOString() });
+    expect(fresh.getHistory(a.id)).toHaveLength(1);
+  });
+
+  it("flags a duplicate: same plate (ignoring case and spaces) on the same Malaysia date", () => {
+    const first = fresh.createClaim(input(), aina, NOW);
+    expect(first.duplicateOf).toBeNull();
+    const dup = fresh.createClaim(input({ plate: "zzz9001", incidentAt: "2026-12-14T11:30:00.000Z" }), aina, NOW);
+    expect(dup.duplicateOf).toBe(first.id);
+  });
+  it("does not flag a different day or a different plate", () => {
+    fresh.createClaim(input(), aina, NOW);
+    expect(fresh.createClaim(input({ incidentAt: "2026-12-12T10:00:00.000Z" }), aina, NOW).duplicateOf).toBeNull();
+    expect(fresh.createClaim(input({ plate: "ZZZ 0000" }), aina, NOW).duplicateOf).toBeNull();
+  });
+  it("uses Malaysia time for 'same date': 23:00Z and 01:00Z next day are the same MYT day", () => {
+    const first = fresh.createClaim(input({ incidentAt: "2026-12-13T17:00:00.000Z" }), aina, NOW); // 14 Dec 01:00 MYT
+    expect(fresh.createClaim(input({ incidentAt: "2026-12-14T10:00:00.000Z" }), aina, NOW).duplicateOf).toBe(first.id);
+  });
+
+  it("keyword safety net raises flags on create", () => {
+    const c = fresh.createClaim(input({ description: "Passenger taken to hospital and the car was towed." }), aina, NOW);
+    expect(c).toMatchObject({ injured: true, drivable: false });
+    expect(c.keywordHits).toEqual(expect.arrayContaining(["hospital"]));
+  });
+  it("keywords never lower what the claimant ticked", () => {
+    const c = fresh.createClaim(input({ injured: true, drivable: false, description: "Small scratch." }), aina, NOW);
+    expect(c).toMatchObject({ injured: true, drivable: false, keywordHits: [] });
+  });
+});
+
+describe("small repository helpers", () => {
+  it("needs, police report, AI hint and clock offset round-trip", () => {
+    store.setNeeds("u-aina", { bigText: true, oneStep: false, pictures: false, hurry: false });
+    expect(store.getUser("u-aina")!.needs.bigText).toBe(true);
+    store.setPoliceReportFiled("TN-1001", true);
+    expect(store.getClaim("TN-1001")!.policeReportFiled).toBe(true);
+    const hint = { suggestedPriority: "high" as const, summary: "s", missingInfo: [], confidence: 0.5, source: "mock" as const, needsReview: true };
+    store.setAiHint("TN-1001", hint);
+    expect(store.getClaim("TN-1001")!.aiHint).toEqual(hint);
+    store.setClockOffsetMs(3 * HOUR_MS);
+    expect(store.clockOffsetMs()).toBe(3 * HOUR_MS);
+    expect(store.clock().now().getTime() - Date.now()).toBeGreaterThan(3 * HOUR_MS - 5000);
+  });
+  it("listClaimsFor returns only that claimant's claims", () => {
+    expect(store.listClaimsFor("u-ahmad").every((c) => c.claimantId === "u-ahmad")).toBe(true);
+    expect(store.listClaimsFor("u-ahmad").length + store.listClaimsFor("u-aina").length).toBe(12);
+  });
+});

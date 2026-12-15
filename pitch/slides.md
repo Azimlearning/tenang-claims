@@ -33,7 +33,7 @@ Problem A · Claims Express
 
 ## 0:45 — Live demo (1/2): same accident, two people
 
-1. **Pakcik Ahmad**: Bahasa Malaysia, big text, one step at a time. Nyu guides him. Tow-truck warning shows.
+1. **Pakcik Ahmad**: big text, one step at a time, show me pictures. Nyu guides him. Tow-truck warning shows.
 2. **Aina**: English, "in a hurry". Compact form. Side by side.
 3. **Rogue AI on**: it tries "3 days" for the police report and "RM 50,000". **Blocked by guard.**
 
@@ -58,8 +58,9 @@ Problem A · Claims Express
 - **One transaction** per change: claim row + history row together.
 - **SLOTS + PINS**: the model picks layout from a vetted catalog. Code pins the facts. The number guard blocks invented numbers.
 - **Three GenUI modes**: preset (demo) · replay · live (Nemotron free → Claude Haiku → preset).
+- **AI helps the officer, never decides**: a triage hint and a drafted message. Urgency stays rule-based.
 
-<!-- Must mention: where AI is used and where plain code is used instead. AI chooses layout and tone only. Plain code decides status, urgency, deadlines, money. -->
+<!-- Must mention: where AI is used and where plain code is used instead. AI chooses layout and tone, drafts a message and suggests a triage hint. Plain code decides status, urgency, deadlines, money. -->
 
 ---
 
@@ -67,7 +68,7 @@ Problem A · Claims Express
 
 | | |
 |---|---|
-| Stack | Next.js + TypeScript · Zod 4 · node:sqlite · Tailwind · shadcn/ui |
+| Stack | Next.js 16 + TypeScript · Zod 4 · node:sqlite · Tailwind (plain primitives) |
 | Tests | <<Vitest count>> unit · <<Playwright count>> end-to-end — all green at <<HH:MM>> |
 | Proofs | persona-invariance · number guard · plan validation · prompt injection |
 | Security | role + ownership checks in every route (403) · HMAC cookie · Zod on all input · keys only in .env.local |

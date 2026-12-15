@@ -1,0 +1,111 @@
+/**
+ * AI-USAGE: generated
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C
+ * Human review: — — (pending)
+ */
+"use client";
+
+import { useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { parseRinggitToSen } from "../../core/money";
+import type { FieldId } from "../../genui/plan";
+import { fromLocalInput } from "../claimant/format";
+import { FIELD_META } from "./fieldMeta";
+
+// One shared form state for whichever form block the plan chose (StepCard wizard or CompactForm). Submits to POST /api/claims.
+// Which fields are required comes from the block's pinned requiredFields, never from the model.
+
+export type YesNo = "" | "yes" | "no";
+export interface FormValues {
+  what: string; when: string; where: string; plate: string;
+  injured: YesNo; drivable: YesNo; police: YesNo;
+  description: string; estimate: string;
+}
+type Errors = Partial<Record<FieldId, string>>;
+
+interface FormApi {
+  values: FormValues;
+  set: (field: keyof FormValues, value: string) => void;
+  errors: Errors;
+  /** Check the given fields; sets error messages; returns true when all are fine. */
+  validate: (fields: FieldId[], required: FieldId[]) => boolean;
+  submit: (required: FieldId[]) => Promise<void>;
+  submitting: boolean;
+  serverError: string | null;
+}
+
+const Ctx = createContext<FormApi | null>(null);
+export const useReportForm = () => useContext(Ctx);
+
+function check(field: FieldId, v: FormValues, required: boolean): string | null {
+  if (field === "photo" || field === "police") return null;
+  const raw = (v as unknown as Record<string, string>)[field] ?? "";
+  if (field === "estimate") return raw.trim() && parseRinggitToSen(raw) === null ? FIELD_META.estimate.error : null;
+  if (required && !raw.trim()) return FIELD_META[field].error;
+  return null;
+}
+
+export function ReportFormProvider({ defaultWhen, children }: { defaultWhen: string; children: ReactNode }) {
+  const router = useRouter();
+  const [values, setValues] = useState<FormValues>({
+    what: "", when: defaultWhen, where: "", plate: "", injured: "", drivable: "", police: "", description: "", estimate: "",
+  });
+  const [errors, setErrors] = useState<Errors>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const set = useCallback((field: keyof FormValues, value: string) => {
+    setValues((v) => ({ ...v, [field]: value }));
+    setErrors((e) => ({ ...e, [field]: undefined }));
+  }, []);
+
+  const validate = useCallback(
+    (fields: FieldId[], required: FieldId[]) => {
+      const next: Errors = {};
+      for (const f of fields) {
+        const msg = check(f, values, required.includes(f));
+        if (msg) next[f] = msg;
+      }
+      setErrors((e) => ({ ...e, ...Object.fromEntries(fields.map((f) => [f, next[f]])) }));
+      return Object.keys(next).length === 0;
+    },
+    [values],
+  );
+
+  const submit = useCallback(
+    async (required: FieldId[]) => {
+      setServerError(null);
+      const all = Object.keys(FIELD_META) as FieldId[];
+      if (!validate(all, required)) return;
+      setSubmitting(true);
+      const body = {
+        what: values.what,
+        incidentAt: fromLocalInput(values.when),
+        location: values.where.trim(),
+        description: values.description.trim(),
+        plate: values.plate.trim(),
+        injured: values.injured === "yes",
+        drivable: values.drivable === "yes",
+        policeReportFiled: values.police === "yes",
+        ...(values.estimate.trim() ? { estimate: values.estimate.trim() } : {}),
+      };
+      try {
+        const res = await fetch("/api/claims", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setServerError(data.error ?? "Something went wrong. Please try again.");
+          setSubmitting(false);
+          return;
+        }
+        router.push(`/claim/${data.claim.id}`);
+      } catch {
+        setServerError("We could not reach the server. Please try again.");
+        setSubmitting(false);
+      }
+    },
+    [validate, values, router],
+  );
+
+  const api = useMemo(() => ({ values, set, errors, validate, submit, submitting, serverError }), [values, set, errors, validate, submit, submitting, serverError]);
+  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+}

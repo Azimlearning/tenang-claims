@@ -8,7 +8,7 @@
 - [ ] P0 gate passed and recorded in `TASKS.md` (dev serves `/`, status tests green, CI green, D-02 decided).
 - [ ] `GENUI_MODE` is `preset` or unset. **No AI calls in this phase** — not even a "quick test".
 - [ ] Lanes run in parallel; task numbers give the order *within* a lane. Commit small, under your own name.
-- [ ] Libraries touched here: Next.js, Zod 4, node:sqlite (or the JSON store), Vitest, Playwright, shadcn. Each task says "read current docs" — do it.
+- [ ] Libraries touched here: Next.js, Zod 4, node:sqlite (or the JSON store), Vitest, Playwright, Tailwind 4. Each task says "read current docs" — do it.
 
 ---
 
@@ -67,11 +67,11 @@ curl -s -b $jar -o /dev/null -w "%{http_code}\n" -X POST $B/api/claims/<<Submitt
 ```
   Repeat signed in as a claimant on another claimant's claim → `403`. Body failing Zod → `400` (status code is our choice, not the brief's — log it).
 
-### T9 · P4 · 0:40–1:10 · i18n complete + key-parity test (D-18)
+### T9 · P4 · 0:40–1:10 · English copy complete (D-21)
 
-- Files: `src/i18n/en.ts`, `src/i18n/ms.ts` (all P1 screen text, legal/warning text, status names, reason-chip labels), `src/i18n/parity.test.ts` (same key set, both directions; no empty strings).
-- AI may pick keys at runtime, never write them (`§5`). BM lines reviewed by a BM speaker.
-- **Verify:** `npm test -- src/i18n` green; delete one key from `ms.ts` locally → the test fails → restore.
+- Files: `src/i18n/en.ts` (all P1 screen text, legal/warning text, status names, reason-chip labels). No `ms.ts` and no parity test (D-21, D-18).
+- AI may pick keys at runtime, never write them (`§5`).
+- **Verify:** `npm run typecheck` exits 0; every pinned string a screen uses exists in `en.ts`.
 
 ### T10 · P1 · 0:55–1:10 · `genui/plan.ts` — LayoutPlan, `mergePins`, `numberGuard` (D-06)
 
@@ -83,7 +83,7 @@ curl -s -b $jar -o /dev/null -w "%{http_code}\n" -X POST $B/api/claims/<<Submitt
 ### T11 · P1 + P3 · 1:00–1:20 · Catalog MUST items, presets, renderer
 
 - `src/genui/catalog.tsx`: StepCard, CompactForm, ClaimTracker, HolderBadge, DeadlineClock, TowWarning, BuddyTip, each with a Zod slot schema. P3 owns the visuals, P1 the schemas.
-- `src/genui/presets.ts`: one plan per persona, chosen from **stated needs** (D-10): "one step at a time" → StepCard flow; "in a hurry" → CompactForm; BM → `ms`; Big text → `large`.
+- `src/genui/presets.ts`: one plan per persona, chosen from **stated needs** (D-10): "one step at a time" → StepCard flow; "in a hurry" → CompactForm; Big text → `large`.
 - `src/genui/renderer.tsx`: renders a validated plan; unknown component → skip + log. Badge: "Preset".
 - **Verify:** `npm run typecheck` exits 0 · `/claim/new` renders differently for the two need sets (look) · `npm test -- src/genui` still green.
 

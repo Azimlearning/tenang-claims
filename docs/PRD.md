@@ -3,8 +3,8 @@
 > Tenang ("calm" in Bahasa Malaysia) is our answer to Problem A, Claims Express. It is a local web app. A claimant reports a motor accident and follows it like a parcel. A claims officer works an urgency-sorted queue. The claimant screens adapt to the needs the claimant states (language, big text, pictures, one step at a time, in a hurry). Statuses, deadlines, money and legal text stay pinned in code, so the AI can never change them. Full brief: `docs/BRIEF.md`.
 
 - **Owner:** Team Tenang (P1–P4; names TBD, A-08)
-- **Users:** Claimants reporting a motor accident (demo personas: Pakcik Ahmad, 68, Shah Alam, BM + big text + one step at a time; Aina, 24, Petaling Jaya, English + "in a hurry"). Claims officers working the queue (demo persona: Officer Mei Ling). All fictional (`docs/BRIEF.md §2`).
-- **Status:** Scaffolded 2026-12-15 — pre-implementation. No app code exists. Live status: `TASKS.md`.
+- **Users:** Claimants reporting a motor accident (demo personas: Pakcik Ahmad, 68, Shah Alam, big text + one step at a time + show me pictures; Aina, 24, Petaling Jaya, "I'm in a hurry"). Claims officers working the queue (demo personas: Officer Mei Ling, Officer Daniel). English only (D-21). All fictional (`docs/BRIEF.md §2`).
+- **Status:** 2026-12-15: code is being built now (C1, D-14 amended). The team brings the real build to the event. Live status: `TASKS.md`.
 - **Last updated:** 2026-12-15
 - **Source of record:** [SOURCES.md](SOURCES.md)
 - **Founding context:** `docs/BRIEF.md` (the team brief, verbatim); practice repo https://github.com/Afif2473/hackathon-practice-1 (ideas only, D-16); the 2026-12-15 prep interview (outcomes in D-14…D-19, A-08, A-09)
@@ -20,7 +20,7 @@ These are confirmed from `docs/BRIEF.md §0, §3, §4` and the 2026-12-15 interv
 | Clock | 3 hours, hard limit. Freeze at 2:30. Demo 5 min + 5 min questions | Cut order in §6; must-haves gate at 1:30; no new features after 2:30 |
 | Run mode | Local only, one command (`npm run dev`) | No hosting; CI builds and tests, never deploys (D-13) |
 | Clean clone | `git clone && npm ci && npm run dev` must work, seed loads on first run | Zero required env vars; preset GenUI is the default (D-07, A-05) |
-| Integrity | Everything built at the event, in the new repo. Reuse domain knowledge and credited patterns only | This folder is a prep kit: docs/config only, disclosed (D-14, A-09) |
+| Integrity | Code written before the event, 2026-12-15 (C1). Brief §3 says "everything is built today"; the team accepted that conflict and says so in the README. Reuse domain knowledge and credited patterns only | Disclosed in README and AI_JOURNAL (D-14; A-09 superseded) |
 | Data & branding | Fake data only. No organiser/sponsor names or logos. No real insurer branding | Seed is fictional; theme is our own "Calm Sea" palette |
 | Platform | Windows laptops, Node 24 (observed v24.11.0 on the prep laptop) | `node:sqlite` needs no native install (D-02); hooks are Node `.mjs` (D-19) |
 | AI budget | Free tier first (OpenRouter Nemotron `:free`), Anthropic as paid backup | Live AI is optional; preset fallback always works (D-08) |
@@ -75,7 +75,9 @@ Module map from `docs/BRIEF.md §5`. Tests sit next to source as `*.test.ts`; on
 | Store | `src/db` | `store` (repository, `changeStatus()`), `seed` | One transaction per change (D-05). node:sqlite or JSON fallback (D-02) |
 | Auth | `src/auth` | `session` (demo sign-in, HMAC cookie), `guard` | Guard called in every route handler (D-11) |
 | GenUI | `src/genui` | `catalog`, `plan` (LayoutPlan, mergePins, numberGuard), `presets`, `replay/`, `live`, `renderer` | Unknown component → skip + log (D-06) |
-| i18n | `src/i18n` | `en.ts`, `ms.ts` | All legal/warning/pinned text, pre-approved. AI picks keys, never writes them. Key-parity test (D-18) |
+| i18n | `src/i18n` | `en.ts` (English only, D-21) | All legal/warning/pinned text, pre-approved. AI picks keys, never writes them |
+| AI | `src/ai` | `triage.ts` (officer hint), `draft.ts` (message draft), `providers.ts` (OpenRouter → Anthropic) | Never throws. Output is a labelled hint or a draft; the officer edits and sends (C3, D-16) |
+| Server | `src/server` | `http.ts`: `apiHandler`, `json`, `apiError`, `parseBody` (Zod) | Shared helpers for route handlers |
 | App | `src/app` | Claimant routes, officer routes, `api/` | Thin: guard, validate, call core/store |
 | Mascot | `src/components/mascot/Nyu.tsx` | SVG sea turtle with moods | Absent on officer screens |
 
@@ -97,7 +99,7 @@ Kept at the level `docs/BRIEF.md` states. Fields marked `ASSUMED:` are implied b
 
 **history** (one row per accepted change, written in the same transaction): claim id, who, from, to, reason, timestamp from the injected clock (brief §5). The officer's question and the claimant's answer are the `reason` of their rows.
 
-**users** (seeded, no sign-up): role `claimant` or `officer`, display name. Seed: 12 fictional claims across all statuses, 2 claimants (Pakcik Ahmad, Aina), 2 officers (Officer Mei Ling + one more, name chosen at the event) (brief §5).
+**users** (seeded, no sign-up): role `claimant` or `officer`, display name. Seed: 12 fictional claims (TN-1001 to TN-1012) across all statuses, 2 claimants (Pakcik Ahmad, Aina), 2 officers (Officer Mei Ling, Officer Daniel) (brief §5).
 
 **Session:** HMAC-signed cookie only; no session table (D-11).
 
@@ -135,6 +137,10 @@ Every other pair → HTTP 409. Money is stored as integer sen and formatted only
 | Bonus (official) | Dashboard: open claims, waiting > 3 days, workload per officer | Bonus | P2 |
 | Bonus (official) | Notifications when the status changes | Bonus | P2 |
 | Wow | Nyu moods + motion; `/demo/compare` side by side; demo clock fast-forward | Wow | P2 |
+| Ported from practice repo (D-16) | AI triage hint for officers: labelled, never changes the urgency score | Bonus | P2 |
+| Ported from practice repo (D-16) | AI-drafted message the officer edits, then sends; template draft if AI is down | Bonus | P2 |
+| Ported from practice repo (D-16) | Keyword safety net: can only raise urgency; safe offline fallback | Bonus | P2 |
+| Ported from practice repo (D-16) | Duplicate flag (same policy + date) and stats on the dashboard | Bonus | P2 |
 
 Never cut: state machine, history, both views, pins + guard, tests, README + journal.
 
@@ -150,13 +156,12 @@ Explicitly out of scope. Revisit only by adding an ADR that says why.
 - Real payments or payout processing. "Approved" is a status only. Replies never confirm coverage, liability or payout (practice idea 6).
 - Public-holiday calendars. KfK counting skips weekends only (brief §5, A-02).
 - Email-inbox ingestion. Tenang is a form, not an inbox (practice repo, not adopted).
-- Duplicate detection. Not in Problem A's must-haves (practice repo, not adopted).
 - Photo analysis or photo storage beyond the optional upload (brief §1).
 - Inferring personas from age or any other signal (brief §2).
 - An adaptive officer view (brief §2).
-- Languages beyond English and Bahasa Malaysia (LayoutPlan `language: en | ms`, brief §6).
+- Languages other than English. Bahasa Malaysia is dropped (D-21; team override of brief §2 and §6).
 - AI-written legal or warning text, or AI changes to the urgency score (brief §5, §6).
-- App code written before the event (D-14).
+- Pre-written app code is no longer a non-goal (D-14 amended by C1). Any claim about the event must say the code was written before the event, never built at the event.
 
 ---
 
@@ -166,7 +171,7 @@ Times are minutes from build start (`<<HH:MM>>`, A-08). Live progress: `TASKS.md
 
 | Phase | Scope | Exit criteria |
 |---|---|---|
-| PE — Prep kit (before event) | Docs, config, plans; no app code | This scaffold exists and passes the token/ignore checks |
+| PE — Prep (before event) | Docs, config, plans, and the real build brought in (D-14 amended) | This scaffold exists and passes the token/ignore checks |
 | P0 — Skeleton runs (0:00–0:40) | Scope, repo, scaffold, status table tests, spike, CI | Scope agreed; repo created; `npm run dev` serves the sign-in page; `core/status.ts` table tests green; node:sqlite spike decided (0:25); CI workflow green |
 | P1 — Must-haves green without AI (0:40–1:30) | Store, guards, API, seed, urgency, holder, deadlines, GenUI MUST catalog + presets, both views | GATE 1:30: full Submitted → In Review → Info Requested → In Review → Approved/Rejected flow works in preset mode in both views; illegal jumps 409; every change in history; tests pass; committed |
 | P2 — Wow layer (1:30–2:00) | Live/replay/rogue, dashboard, Nyu, compare page, extra tests | Live/replay/rogue fixtures; dashboard; Nyu moods; `/demo/compare`; persona-invariance + injection tests |
@@ -195,12 +200,15 @@ Canonical one-line list. Load-bearing entries are expanded as ADRs in [DECISIONS
 | D-11 | Demo sign-in picks a seeded user; HMAC-signed cookie via node:crypto; requireRole / requireOwnerOrOfficer in EVERY route handler | Real server-side checks without real auth (brief §5) |
 | D-12 | Money is integer sen (MYR), formatted only at the edge | No float errors (brief §5) |
 | D-13 | Local run only; GitHub Actions runs npm ci, lint, typecheck, test — never deploys | Brief asks for a local run (brief §3) |
-| D-14 | Prep kit before the event; event repo starts empty; docs/config copied in at the event and disclosed; no app code pre-written | Saves clock time, keeps integrity (interview) |
+| D-14 | Real build before the event, brought in (amended 2026-12-15, C1). The team's words: "Real build here, bring it". Replaces the prep-kit rule. Conflicts with brief §3 "built today"; accepted and disclosed | Team decision 2026-12-15 |
 | D-15 | One `docs/` tree (brief layout); TASKS.md doubles as STATUS; /newproject's `refdocs/` dropped | One place to look (interview) |
-| D-16 | Practice repo: ideas only, no code, credited in README | Different stack; integrity rule (interview + brief §3) |
+| D-16 | Practice repo: feature reference (C3). Port ideas, never code: AI triage hint, AI-drafted message, raise-only keyword net with offline fallback, duplicate flag and stats. Credited in README | Different stack; integrity rule (brief §3); team decision 2026-12-15 |
 | D-17 | Event repo Azimlearning/tenang-claims, public; teammates added as collaborators, each commits under own name | Deliverable + collaboration score (interview) |
-| D-18 | Guards: secret-literal PreToolUse hook (OpenRouter + Anthropic patterns) + i18n key-parity Vitest test; the AI-USAGE header stays a review rule, no hook | Team chose the two highest-risk guards (interview) |
+| D-18 | Guards: secret-literal PreToolUse hook only (OpenRouter + Anthropic patterns). The i18n parity test is dropped with English only (D-21). AI-USAGE header stays a review rule | Secrets rule (brief §3); parity test dropped under C2 |
 | D-19 | Hook script is Node (`.mjs`), not Python | Node 24 is on every teammate laptop per brief's "Confirm before 0:20"; Python is not guaranteed (scaffold decision) |
+| D-20 | `cacheComponents` off (create-next-app default overridden); no `"use cache"` | Allows the `runtime` export the A-06 spike needs; no Suspense around every cookie or DB read (C4) |
+| D-21 | English only; Bahasa Malaysia dropped: no `ms.ts`, no language toggle | Team decision C2; override of brief §2 and §6 (AI_JOURNAL J-04) |
+| D-22 | shadcn/ui dropped for plain Tailwind primitives (`src/components/ui/primitives.tsx`) | Saves setup time (C5) |
 
 ---
 
@@ -218,20 +226,22 @@ Unresolved. Anything marked `ASSUMED:` is a working assumption, not a confirmed 
 | A-06 | `ASSUMED:` node:sqlite opens/writes/reads inside a Next.js route handler (`export const runtime = "nodejs"`) on Windows — the 0:25 spike decides |
 | A-07 | `ASSUMED:` `nvidia/nemotron-3.5-super-vl:free` is still listed on event day (free models rotate) — recheck at 0:20 |
 | A-08 | `ASSUMED:` Team names, P1–P4 assignment and build start time — not given yet |
-| A-09 | `ASSUMED:` Hackathon rules allow bringing pre-written planning docs (no code) if disclosed — confirm with organisers/advisor at 0:00 |
+| ~~A-09~~ | **Superseded 2026-12-15 (C1):** the team builds the real app before the event and brings it (D-14 amended). The organisers' view is still unconfirmed |
 | A-10 | `ASSUMED:` `docs/research.md` source (`reports/Hackathon insurance problem insights.md`) is not in this folder — copy at event; its statistics are unverified |
 
-Also open: data-model fields marked `ASSUMED:` in §3.2 (settle in P1); the second seeded officer's name.
+Also open: data-model fields marked `ASSUMED:` in §3.2 (settle in P1). The second officer is seeded as Officer Daniel.
 
 **Contradictions found**
 
 | # | Conflict | Resolution |
 |---|---|---|
-| 1 | Brief "new empty repo at the event / built today" vs scaffolding now | Resolved: prep kit, disclosed (D-14). A-09 still open |
+| 1 | Brief "new empty repo at the event / built today" vs building before the event | Team decision C1 (D-14 amended): code built before the event and brought in. The conflict with brief §3 is accepted and disclosed in README. A-09 superseded |
 | 2 | Brief `docs/` layout vs /newproject `refdocs/` | Resolved: merged into `docs/` (D-15) |
-| 3 | "Enhance the practice repo" vs brief's fresh Next.js stack | Resolved: ideas only (D-16) |
+| 3 | "Enhance the practice repo" vs brief's fresh Next.js stack | Resolved: feature reference, ideas ported, no code (D-16, C3) |
 | 4 | Practice pitch skill says 5 min + 3 min Q&A; brief says 5 + 5 | Resolved: brief wins |
 | 5 | Brief §1 flow line "Info Requested → Approved / Rejected" reads as a direct edge; §5 table forbids it | Resolved: the table wins (Info Requested → In Review only) |
+| 6 | Brief §2, §6 Bahasa Malaysia vs the team's 2026-12-15 decision | Team override (C2): English only (D-21; AI_JOURNAL J-04) |
+| 7 | Duplicate detection: rejected in the first prep pass vs adopted now | Adopted under C3 (D-16) |
 
 ---
 
@@ -247,7 +257,7 @@ Also open: data-model fields marked `ASSUMED:` in §3.2 (settle in P1); the seco
 | NCD | No-claim discount. Missing the KfK notice can cost it (brief §2) |
 | Pins | Facts code owns and the AI can never change: statuses, allowed actions, deadlines, money, required documents, legal and warning text. Built by `buildPins(claim, now)` |
 | Slots | The bounded, Zod-checked fields of a catalog component that the model may set (tone, order, density, …) |
-| LayoutPlan | The model's only output: language, text scale, pace, 1–8 catalog blocks, up to 4 buddy lines |
+| LayoutPlan | The model's only output: text scale, pace, 1–8 catalog blocks, up to 4 buddy lines (no language field, D-21) |
 | Number guard | `numberGuard()`: rejects model-written text containing a number not in the pins |
 | preset / replay / live | GenUI modes. Preset = hand-authored plan per persona (the brief also calls it "synthetic"). Replay = recorded model output. Live = real calls with fallback |
 | sen | 1/100 of a ringgit (MYR). All money is stored as integer sen |

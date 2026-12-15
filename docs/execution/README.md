@@ -1,5 +1,7 @@
 # Execution Plans
 
+> Amended 2026-12-15 (C1, D-14): the real build is written before the event and brought in. Where a plan says "copy the prep kit in", read it as "bring the built repo in".
+
 > **MANDATORY:** Every plan in `docs/plans/` that moves to implementation must have a matching execution document here.
 > An execution plan covers **how** and **in what order** — ordered tasks, file paths, commands, and a Verify step per task.
 > Do not start coding a feature that has no execution doc. Write one first.
@@ -29,7 +31,7 @@ If reality diverges from the doc mid-build, **edit the doc** and note it in the 
 
 | File | Companion plan | Status |
 |---|---|---|
-| [2026-12-15-p0-skeleton.md](2026-12-15-p0-skeleton.md) | [../plans/2026-12-15-p0-skeleton.md](../plans/2026-12-15-p0-skeleton.md) | Not started |
-| [2026-12-15-p1-must-haves.md](2026-12-15-p1-must-haves.md) | [../plans/2026-12-15-p1-must-haves.md](../plans/2026-12-15-p1-must-haves.md) | Not started |
+| [2026-12-15-p0-skeleton.md](2026-12-15-p0-skeleton.md) | [../plans/2026-12-15-p0-skeleton.md](../plans/2026-12-15-p0-skeleton.md) | In progress |
+| [2026-12-15-p1-must-haves.md](2026-12-15-p1-must-haves.md) | [../plans/2026-12-15-p1-must-haves.md](../plans/2026-12-15-p1-must-haves.md) | In progress |
 | [2026-12-15-p2-wow-layer.md](2026-12-15-p2-wow-layer.md) | [../plans/2026-12-15-p2-wow-layer.md](../plans/2026-12-15-p2-wow-layer.md) | Not started |
 | [2026-12-15-p3-harden-freeze.md](2026-12-15-p3-harden-freeze.md) | [../plans/2026-12-15-p3-harden-freeze.md](../plans/2026-12-15-p3-harden-freeze.md) | Not started |

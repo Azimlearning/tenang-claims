@@ -1,6 +1,6 @@
 # The eight questions (draft)
 
-> The judges ask these eight (`docs/BRIEF.md §3`). Answers below are **planned answers, drafted 2026-12-15 before the event**.
+> The judges ask these eight (`docs/BRIEF.md §3`). Answers below are **planned answers, drafted 2026-12-15 and updated the same day for the team's decisions C1–C6**.
 > Confirm every bullet against what was built during P3. Delete anything we did not do. The same answers go on the slides.
 
 ## 1. Team operation
@@ -43,7 +43,7 @@
 ## 4. Technology stack
 
 **Planned answer (draft — confirm against what was built)**
-- Next.js App Router + TypeScript, one process, `npm run dev` (D-01). React, Tailwind CSS 4, shadcn/ui, Motion, Lucide, Geist.
+- Next.js 16.5.1 App Router + TypeScript, one process, `npm run dev` (D-01). React 19, Tailwind CSS 4 with plain primitives (no shadcn/ui, D-22), Motion, Lucide. `cacheComponents` off (D-20).
 - Zod 4: one schema language for API input, AI output and component slots.
 - `node:sqlite` built into Node 24, so nothing native to install; JSON-file fallback if the 0:25 spike fails (D-02).
 - Live AI: OpenRouter `nvidia/nemotron-3.5-super-vl:free` → Anthropic `claude-haiku-5-5` → preset (D-08). Demo runs on preset (D-07).
@@ -71,7 +71,7 @@
 - Lint and typecheck in CI on every push; CI never deploys (D-13).
 - Every source file carries an `AI-USAGE` header; AI-written blocks are marked and reviewed by a named teammate (`docs/BRIEF.md §8`).
 - Rule: every line must be explainable by a teammate, or it is simplified or deleted.
-- i18n key-parity test keeps English and Bahasa Malaysia in step (D-18).
+- English only, no Bahasa Malaysia copy (D-21). A secret-literal hook blocks API keys before they reach a file (D-18).
 - Fresh-clone `npm ci && npm run dev` check before hand-in.
 
 **Evidence to link at the event**

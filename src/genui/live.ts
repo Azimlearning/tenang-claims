@@ -13,9 +13,8 @@ import { CATALOG_IDS, LayoutPlan, MOODS, SLOT_SCHEMAS, type PersonaKey, type Scr
 // decides facts: resolvePlan() validates, numberGuard()s and mergePins()es whatever comes back.
 
 /** The same shape as LayoutPlan, but with each component's slots spelled out so the model sees the allowed values. */
-const blockForModel = z.discriminatedUnion(
-  "component",
-  CATALOG_IDS.map((id) => z.object({ component: z.literal(id), slots: SLOT_SCHEMAS[id] })) as unknown as [z.ZodObject<{ component: z.ZodLiteral<string>; slots: z.ZodType }>],
+const blockForModel = z.union(
+  CATALOG_IDS.map((id) => z.object({ component: z.literal(id), slots: SLOT_SCHEMAS[id] })) as unknown as [z.ZodType, ...z.ZodType[]],
 );
 const PlanForModel = z.object({
   textScale: z.enum(["normal", "large"]),

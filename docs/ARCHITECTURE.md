@@ -1,7 +1,7 @@
-# Architecture (planned)
+# Architecture
 
-> **Planned design from docs/BRIEF.md §5–§6; rewrite to match what was built during P3.**
-> Nothing here is built yet. Status 2026-12-15: prep kit only.
+> Design from `docs/BRIEF.md §5–§6`, updated to the code as it stood on 2026-12-15 (C1–C6). Rewrite the parts that drift during P3.
+> Code is being built now. Anything not yet in `src/` is marked *planned*.
 
 ## 1. Layers
 
@@ -11,10 +11,10 @@ Dependencies point down only. The core never imports React, AI SDKs or I/O (D-03
 |---|---|---|---|
 | 1. Pure core | `src/core` | `status` `urgency` `deadlines` `holder` `money` `pins` `clock` | Deterministic. Time comes from an injected `Clock`. Fully unit-tested. |
 | 2. Data + auth | `src/db`, `src/auth` | `store` (repository), `seed`; `session` (HMAC cookie), `guard` | Only layer that touches storage and cookies. |
-| 3. GenUI | `src/genui`, `src/i18n` | `catalog` `plan` `presets` `replay/` `live` `renderer`; `en` `ms` | Model output is data, checked before render. All pinned text lives in i18n. |
-| 4. App + API | `src/app`, `src/app/api` | Claimant + officer pages, route handlers | Every handler: guard → Zod → core → store. |
+| 3. GenUI and AI | `src/genui`, `src/ai`, `src/i18n` | `plan` `presets` `source` `replay/` `live` (`catalog`, `renderer` planned); `triage` `draft` `providers`; `en` (English only, D-21) | Model output is data, checked before render. All pinned text lives in `en.ts`. AI never throws: it returns a hint, a draft or a fallback. |
+| 4. App + API | `src/app`, `src/app/api`, `src/server` | Claimant + officer pages, route handlers; `src/server` has `apiHandler`, `parseBody` (Zod), `json`, `apiError` | Every handler: guard → Zod → core → store. |
 
-One process, `npm run dev` (D-01). Storage `node:sqlite`, or an atomic JSON file if the 0:25 spike fails (D-02).
+One process, `npm run dev` (D-01). Storage `node:sqlite`, or an atomic JSON file if the route-handler check fails (D-02, A-06). `cacheComponents` is off (D-20): pages render dynamically, and the spike uses `runtime = "nodejs"`.
 
 ## 2. Request flow: a status change
 

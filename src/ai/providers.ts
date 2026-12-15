@@ -45,8 +45,9 @@ export interface ChainRequest<T> {
 
 /** Zod 4 → JSON Schema. io "input" so defaulted fields stay optional for the model. */
 export function jsonSchemaOf(schema: z.ZodType): Record<string, unknown> {
-  const { $schema: _drop, ...rest } = z.toJSONSchema(schema, { io: "input" }) as Record<string, unknown>;
-  return rest;
+  const out = z.toJSONSchema(schema, { io: "input" }) as Record<string, unknown>;
+  delete out.$schema;
+  return out;
 }
 
 // ---------------------------------------------------------------- untrusted text
