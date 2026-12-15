@@ -83,6 +83,7 @@ Plans: `docs/plans/` · how-to: `docs/execution/` (same filenames).
 | 0.11 | node:sqlite spike | P2 | 0:25–0:30 | 🔶 works in plain Node 24.11 (ExperimentalWarning); route-handler check pending (A-06) |
 | 0.12 | Layout shell, sign-in picker, route stubs | P3 | 0:28–0:40 | 🔶 pages and layout present under `src/app`; not run (picker replaced by password sign-in in P4, D-23) |
 | P4 | Password sign-in (D-23) and hash chain on history and logins (D-24) | team, 2026-12-15 | — | 🔶 code, unit tests and live API checks done; `npm run build` blocked in the sandbox by Google Fonts (see changelog) |
+| Notifications | Status-change emails (D-29) | Afif2473, 2026-12-15 | — | 🔶 code, unit tests and live run against a local SMTP server done; real Mailtrap inbox not yet checked |
 | 0.13 | `.env.example` + ignore check | P4 | 0:15–0:20 | 🔶 `.env.example` written; `.gitignore` merged; ignore check not run |
 | 0.14 | CI workflow | P4 | 0:20–0:35 | ⬜ no `.github/` folder yet |
 | 0.15 | Seed persona copy, English | P4 | 0:20–0:40 | 🔶 `src/i18n/en.ts` present; no `ms.ts` (Bahasa Malaysia dropped, D-21) |

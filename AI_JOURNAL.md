@@ -110,3 +110,10 @@ AI gave: lock badges on pinned values, card density per stated need, "Adapt this
 Decision: —
 Why (in our words): —
 Commit: —
+
+## J-15 · — · Notifications (Afif2473)
+Asked: build "Notifications when the status changes", using Mailtrap because everything runs locally *(paraphrase)*
+AI gave: an outbox table, pinned email copy, SMTP sending after the response with a console fallback, hooks in three routes, 22 tests (D-29)
+Decision: Mailtrap was the teammate's choice; the plan was approved before coding
+Why (in our words): —
+Commit: 15d9d43

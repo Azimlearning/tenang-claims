@@ -13,6 +13,14 @@ Entry format:
 ```
 
 ---
+### 2026-12-15 — Notifications: an email on every status change (D-29)
+
+- **Changed:** new `src/notify/` (messages, outbox, transport, send, events, 2 test files) and `src/app/api/_lib/notify.ts`; hooks in the claims, transition and reassign routes; email copy in `src/i18n/en.ts`; `nodemailer` dependency; `.env.example`; docs.
+- **Decided:** D-29, outbox table and Mailtrap sandbox SMTP.
+- **Deviations:** the plan and execution docs were written after the code; the plan itself was approved in the session first. No email status in the UI (optional in the plan, not built).
+- **Verified:** after merging main (`6388104`): `npx vitest run` 25 files, 298 tests passed; `npm run typecheck` exit 0; `npm run lint` exit 0. Before that merge, live on `next dev` with a temporary database and a local test SMTP server: report, take on, request info, answer, reassign and approve sent 6 emails to the right people; Submitted to Approved returned 409 and sent none; with the mail server stopped, a new claim was still accepted and its email was marked `failed`.
+- **Known issues / next steps:** not yet checked against a real Mailtrap inbox. `npm run build` and the e2e test were not run.
+
 ### 2026-12-15 — Sign-in fixes: readable input text, usernames without the "u-" prefix
 
 - **Changed:** `src/components/claimant/LoginForm.tsx` (input text set to black, placeholder grey, because the dark theme made inputs white-on-white). Seed user ids renamed `u-ahmad`→`ahmad`, `u-aina`→`aina`, `u-meiling`→`meiling`, `u-daniel`→`daniel` in `src/db/seed.ts`, the tests (`src/auth/*.test.ts`, `src/core/status.test.ts`, `src/db/store.test.ts`), `src/genui/testkit.ts`, `src/app/demo/compare/page.tsx`, `e2e/happy-path.spec.ts`, and `README.md`. Display names are unchanged. Older changelog and plan entries keep the old ids as history.

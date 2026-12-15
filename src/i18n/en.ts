@@ -21,6 +21,24 @@ export const TEXT = {
   "docs.photos": "Photos of the damage",
   "docs.licence": "Driving licence of the driver",
   "docs.otherParty": "Other driver's details, if known",
+  // Status-change emails (D-29). Placeholders in {braces} are filled by src/notify/messages.ts.
+  "email.received.heading": "We received your claim",
+  "email.received.body": "Thank you for reporting your accident. A claims officer will pick up your claim soon. You can follow every step on your claim tracker.",
+  "email.in_review.heading": "An officer is now handling your claim",
+  "email.in_review.body": "{actor} has started reviewing your claim. We will email you again whenever its status changes.",
+  "email.info_requested.heading": "We need a little more information",
+  "email.info_requested.body": "{actor} asked you a question about your claim:",
+  "email.answered.heading": "The claimant answered your question",
+  "email.answered.body": "{actor} replied to your request for more information. The claim is back in your review queue:",
+  "email.approved.heading": "Your claim has been approved",
+  "email.approved.body": "{actor} approved your claim. The reason given:",
+  "email.rejected.heading": "Your claim was not approved",
+  "email.rejected.body": "{actor} reviewed your claim and could not approve it. The reason given:",
+  "email.reassigned.heading": "A claim has been assigned to you",
+  "email.reassigned.body": "{actor} assigned this claim to you:",
+  "email.cta.claimant": "Open your claim tracker",
+  "email.cta.officer": "Open the claim",
+  "email.footer": "Automatic message from Tenang, a demo app. All names and claims are fictional. Nothing in this email confirms cover, liability or a payout.",
 } as const;
 
 export type TextKey = keyof typeof TEXT;

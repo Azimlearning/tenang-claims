@@ -155,6 +155,12 @@ Status: written 2026-12-15 before the event, amended the same day after the team
 - **Why:** User feedback 2026-12-15: the "GenUI mode" menu was confusing, and the wow factor is on-the-spot generation. With reasoning on, Nemotron took over 8 s and hit the hop timeout; with it off, a live layout took 2.4–3.8 s on the dev server (two runs).
 - **Trade-offs / rejected:** Anthropic first (faster and steadier, but paid; the team prefers the free model first). Free models rotate (A-07), so the Anthropic backup stays.
 
+### D-29 · Status-change emails through an outbox, sent to the Mailtrap sandbox
+
+- **Decision:** Route handlers queue an email in a `notifications` table after the status change commits, and send it after the response (`after()`). SMTP through `nodemailer` to Mailtrap's sandbox inbox; with no credentials the email is logged instead. Recipients are fake `<user id>@example.test` addresses.
+- **Why:** A slow or dead mail server must not block or undo a claim decision. The sandbox inbox keeps the demo local and reaches no real person. Queuing in the routes, not in `changeStatus`, means the seed sends nothing.
+- **Trade-offs / rejected:** Sending inside `changeStatus` (rejected: ties claims to the mail server). Mailtrap's own SDK (rejected: plain SMTP can switch provider by config). The queue write is separate from the status transaction, so a crash between the two loses that email. Failed emails retry only when the next event triggers a send, up to 3 attempts.
+
 ---
 
 ## Working assumptions (`ASSUMED:`)
