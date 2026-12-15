@@ -13,6 +13,14 @@ Entry format:
 ```
 
 ---
+### 2026-12-15 — Sign-in fixes: readable input text, usernames without the "u-" prefix
+
+- **Changed:** `src/components/claimant/LoginForm.tsx` (input text set to black, placeholder grey, because the dark theme made inputs white-on-white). Seed user ids renamed `u-ahmad`→`ahmad`, `u-aina`→`aina`, `u-meiling`→`meiling`, `u-daniel`→`daniel` in `src/db/seed.ts`, the tests (`src/auth/*.test.ts`, `src/core/status.test.ts`, `src/db/store.test.ts`), `src/genui/testkit.ts`, `src/app/demo/compare/page.tsx`, `e2e/happy-path.spec.ts`, and `README.md`. Display names are unchanged. Older changelog and plan entries keep the old ids as history.
+- **Decided:** usernames are the plain user id (`ahmad`, `meiling`). No separate username field.
+- **Deviations:** none from the P4 plan.
+- **Verified:** `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run test` 23 files, 275 tests passed (after rebasing onto the manager/theme commit `04d7000` and merge `1c41a55`). Fresh database on `next dev`: `ahmad` / `demo1234` → user returned; `meiling` / `demo1234` → user returned; `u-ahmad` → "Wrong username or password."
+- **Known issues / next steps:** a database created before this change still holds the `u-` ids, so sign-in fails for those accounts until the `data/` folder is deleted (it is git-ignored and re-seeds on first start). Teammates need to run `rm -rf data/` once after pulling.
+
 ### 2026-12-15 — P4 built: password sign-in and tamper-evident hash chain
 
 - **Changed:**

@@ -22,8 +22,8 @@ import { fmtWhen } from "@/components/officer/format";
 
 const NEED_LABEL: Record<keyof Needs, string> = { bigText: "Big text", oneStep: "One step at a time", pictures: "Show me pictures", hurry: "I'm in a hurry" };
 const DEMO_FALLBACK: Record<string, Needs> = {
-  "u-ahmad": { bigText: true, oneStep: true, pictures: true, hurry: false },
-  "u-aina": { ...DEFAULT_NEEDS, hurry: true },
+  "ahmad": { bigText: true, oneStep: true, pictures: true, hurry: false },
+  "aina": { ...DEFAULT_NEEDS, hurry: true },
 };
 
 const AGREEMENT_TEXT: Record<Agreement, { text: string; ok: boolean }> = {
@@ -68,13 +68,13 @@ export default async function ComparePage({ searchParams }: PageProps<"/demo/com
 
   // Default: the most recent claim by Pakcik Ahmad (list is newest first), else TN-1004.
   const asked = typeof sp.claim === "string" ? store.getClaim(sp.claim) : null;
-  const claim = asked ?? all.find((c) => c.claimantId === "u-ahmad") ?? store.getClaim("TN-1004") ?? all[0];
+  const claim = asked ?? all.find((c) => c.claimantId === "ahmad") ?? store.getClaim("TN-1004") ?? all[0];
   if (!claim) return <p>No claims yet.</p>;
 
-  const ahmad = store.getUser("u-ahmad");
-  const aina = store.getUser("u-aina");
-  const ahmadNeeds = ahmad?.needs ?? DEMO_FALLBACK["u-ahmad"];
-  const ainaNeeds = aina?.needs ?? DEMO_FALLBACK["u-aina"];
+  const ahmad = store.getUser("ahmad");
+  const aina = store.getUser("aina");
+  const ahmadNeeds = ahmad?.needs ?? DEMO_FALLBACK["ahmad"];
+  const ainaNeeds = aina?.needs ?? DEMO_FALLBACK["aina"];
 
   const history = store.getHistory(claim.id);
   const pins = buildPins(claim, history, now); // once; both screens get the same object

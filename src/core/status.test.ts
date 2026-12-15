@@ -6,12 +6,12 @@
 import { describe, expect, it } from "vitest";
 import { STATUSES, TRANSITIONS, checkTransition, availableMoves, type Status } from "./status";
 
-const officer = { id: "u-meiling", role: "officer" as const };
-const otherOfficer = { id: "u-daniel", role: "officer" as const };
-const owner = { id: "u-ahmad", role: "claimant" as const };
-const stranger = { id: "u-aina", role: "claimant" as const };
+const officer = { id: "meiling", role: "officer" as const };
+const otherOfficer = { id: "daniel", role: "officer" as const };
+const owner = { id: "ahmad", role: "claimant" as const };
+const stranger = { id: "aina", role: "claimant" as const };
 
-const claimIn = (status: Status) => ({ status, claimantId: "u-ahmad", assigneeId: status === "submitted" ? null : "u-meiling" });
+const claimIn = (status: Status) => ({ status, claimantId: "ahmad", assigneeId: status === "submitted" ? null : "meiling" });
 
 // The 5 allowed moves from docs/BRIEF.md §5, with the actor allowed to make them.
 const ALLOWED: Array<[Status, Status, typeof officer | typeof owner]> = [
@@ -96,7 +96,7 @@ describe("availableMoves", () => {
 });
 
 describe("manager role", () => {
-  const manager = { id: "u-farah", role: "manager" as const };
+  const manager = { id: "farah", role: "manager" as const };
 
   it.each(ALLOWED)("refuses a manager for %s -> %s with 403", (from, to) => {
     const r = checkTransition(claimIn(from), to, manager, "because");

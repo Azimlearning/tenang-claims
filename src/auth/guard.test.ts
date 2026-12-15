@@ -15,9 +15,9 @@ vi.mock("./session", () => ({ currentUser }));
 import { HttpError, canRead, requireOwnerOrOfficer, requireRole, requireUser } from "./guard";
 
 const user = (id: string, role: User["role"]): User => ({ id, name: id, role, needs: DEFAULT_NEEDS });
-const ahmad = user("u-ahmad", "claimant");
-const aina = user("u-aina", "claimant");
-const mei = user("u-meiling", "officer");
+const ahmad = user("ahmad", "claimant");
+const aina = user("aina", "claimant");
+const mei = user("meiling", "officer");
 const claim = makeClaim("in_review"); // Ahmad's claim, assigned to Mei Ling
 
 const status = (fn: () => unknown) => {
@@ -34,7 +34,7 @@ describe("canRead", () => {
 });
 
 describe("manager reads", () => {
-  const farah = user("u-farah", "manager");
+  const farah = user("farah", "manager");
   it("a manager can read any claim but is not an officer", () => {
     expect(canRead(farah, claim)).toBe(true);
     expect(requireOwnerOrOfficer(farah, claim)).toBe(claim);

@@ -12,17 +12,17 @@ import { HOUR_MS } from "../core/clock";
 // History is created through changeStatus(), so even seed data obeys the transition table.
 
 export const SEED_USERS: User[] = [
-  { id: "u-ahmad", name: "Pakcik Ahmad", role: "claimant", needs: { bigText: true, oneStep: true, pictures: true, hurry: false } },
-  { id: "u-aina", name: "Aina", role: "claimant", needs: { bigText: false, oneStep: false, pictures: false, hurry: true } },
-  { id: "u-meiling", name: "Officer Mei Ling", role: "officer", needs: { bigText: false, oneStep: false, pictures: false, hurry: false } },
+  { id: "ahmad", name: "Pakcik Ahmad", role: "claimant", needs: { bigText: true, oneStep: true, pictures: true, hurry: false } },
+  { id: "aina", name: "Aina", role: "claimant", needs: { bigText: false, oneStep: false, pictures: false, hurry: true } },
+  { id: "meiling", name: "Officer Mei Ling", role: "officer", needs: { bigText: false, oneStep: false, pictures: false, hurry: false } },
   // ASSUMED: the brief asks for 2 officers but names one; this second name is fictional and chosen at scaffold time.
-  { id: "u-daniel", name: "Officer Daniel", role: "officer", needs: { bigText: false, oneStep: false, pictures: false, hurry: false } },
+  { id: "daniel", name: "Officer Daniel", role: "officer", needs: { bigText: false, oneStep: false, pictures: false, hurry: false } },
   // ASSUMED: a fictional manager for the team view (D-26). Reads every claim and reassigns; never decides one.
-  { id: "u-farah", name: "Manager Farah", role: "manager", needs: { bigText: false, oneStep: false, pictures: false, hurry: false } },
+  { id: "farah", name: "Manager Farah", role: "manager", needs: { bigText: false, oneStep: false, pictures: false, hurry: false } },
 ];
 
 interface Spec {
-  claimant: "u-ahmad" | "u-aina";
+  claimant: "ahmad" | "aina";
   what: IncidentKind;
   incidentHoursAgo: number;
   location: string;
@@ -38,91 +38,91 @@ interface Spec {
 
 const SPECS: Spec[] = [
   {
-    claimant: "u-aina", what: "collision", incidentHoursAgo: 20, location: "Jalan SS2/24, Petaling Jaya",
+    claimant: "aina", what: "collision", incidentHoursAgo: 20, location: "Jalan SS2/24, Petaling Jaya",
     description: "Rear-ended at a traffic light. My passenger hurt her neck and went to hospital. Car has to be towed.",
     plate: "WXA 1001", injured: true, drivable: false, police: false, estimateSen: 850000,
   },
   {
-    claimant: "u-ahmad", what: "hit_while_parked", incidentHoursAgo: 30, location: "Car park, Seksyen 13, Shah Alam",
+    claimant: "ahmad", what: "hit_while_parked", incidentHoursAgo: 30, location: "Car park, Seksyen 13, Shah Alam",
     description: "Someone hit my parked car and drove off. Front bumper is cracked. I can still drive it.",
     plate: "BKD 2002", police: true, estimateSen: 145000,
   },
   {
-    claimant: "u-aina", what: "hit_while_parked", incidentHoursAgo: 52, location: "Mall basement car park, Petaling Jaya",
+    claimant: "aina", what: "hit_while_parked", incidentHoursAgo: 52, location: "Mall basement car park, Petaling Jaya",
     description: "Door dented while parked. Other driver left a note with their phone number.",
     plate: "WXA 1001", police: true, estimateSen: 90000,
-    moves: [{ to: "in_review", by: "u-daniel", afterHours: 2 }],
+    moves: [{ to: "in_review", by: "daniel", afterHours: 2 }],
   },
   {
-    claimant: "u-ahmad", what: "collision", incidentHoursAgo: 75, location: "Persiaran Kayangan, Shah Alam",
+    claimant: "ahmad", what: "collision", incidentHoursAgo: 75, location: "Persiaran Kayangan, Shah Alam",
     description: "Low-speed collision at a junction. Side mirror and left door damaged.",
     plate: "BKD 2002", police: true, estimateSen: 220000,
     moves: [
-      { to: "in_review", by: "u-meiling", afterHours: 3 },
-      { to: "info_requested", by: "u-meiling", reason: "Please upload a photo of the other car's number plate.", afterHours: 5 },
+      { to: "in_review", by: "meiling", afterHours: 3 },
+      { to: "info_requested", by: "meiling", reason: "Please upload a photo of the other car's number plate.", afterHours: 5 },
     ],
   },
   {
-    claimant: "u-aina", what: "theft", incidentHoursAgo: 100, location: "Apartment car park, Kelana Jaya",
+    claimant: "aina", what: "theft", incidentHoursAgo: 100, location: "Apartment car park, Kelana Jaya",
     description: "Window smashed and dashcam stolen overnight.",
     plate: "WXC 3003", police: true, estimateSen: 120000,
-    moves: [{ to: "in_review", by: "u-meiling", afterHours: 1 }],
+    moves: [{ to: "in_review", by: "meiling", afterHours: 1 }],
   },
   {
-    claimant: "u-aina", what: "collision", incidentHoursAgo: 130, location: "Federal Highway, near Subang",
+    claimant: "aina", what: "collision", incidentHoursAgo: 130, location: "Federal Highway, near Subang",
     description: "Car in front braked suddenly. Bonnet and radiator damaged, car was towed to a workshop.",
     plate: "WXD 4004", drivable: false, police: true, estimateSen: 640000,
     moves: [
-      { to: "in_review", by: "u-daniel", afterHours: 2 },
-      { to: "info_requested", by: "u-daniel", reason: "Which workshop is the car at now?", afterHours: 6 },
-      { to: "in_review", by: "u-aina", reason: "It is at a panel workshop in Subang Jaya.", afterHours: 9 },
+      { to: "in_review", by: "daniel", afterHours: 2 },
+      { to: "info_requested", by: "daniel", reason: "Which workshop is the car at now?", afterHours: 6 },
+      { to: "in_review", by: "aina", reason: "It is at a panel workshop in Subang Jaya.", afterHours: 9 },
     ],
   },
   {
-    claimant: "u-ahmad", what: "hit_while_parked", incidentHoursAgo: 220, location: "Pasar malam car park, Shah Alam",
+    claimant: "ahmad", what: "hit_while_parked", incidentHoursAgo: 220, location: "Pasar malam car park, Shah Alam",
     description: "Rear bumper scratched while parked.",
     plate: "BKD 2002", police: true, estimateSen: 60000,
     moves: [
-      { to: "in_review", by: "u-meiling", afterHours: 4 },
-      { to: "approved", by: "u-meiling", reason: "Damage matches photos and police report. Repair approved at a panel workshop.", afterHours: 30 },
+      { to: "in_review", by: "meiling", afterHours: 4 },
+      { to: "approved", by: "meiling", reason: "Damage matches photos and police report. Repair approved at a panel workshop.", afterHours: 30 },
     ],
   },
   {
-    claimant: "u-aina", what: "other", incidentHoursAgo: 260, location: "Damansara, Petaling Jaya",
+    claimant: "aina", what: "other", incidentHoursAgo: 260, location: "Damansara, Petaling Jaya",
     description: "Small scratch, not sure how it happened.",
     plate: "WXA 1001", police: false, estimateSen: 30000,
     moves: [
-      { to: "in_review", by: "u-daniel", afterHours: 5 },
-      { to: "rejected", by: "u-daniel", reason: "Wear and tear is not covered by this demo policy; no incident could be identified.", afterHours: 40 },
+      { to: "in_review", by: "daniel", afterHours: 5 },
+      { to: "rejected", by: "daniel", reason: "Wear and tear is not covered by this demo policy; no incident could be identified.", afterHours: 40 },
     ],
   },
   {
-    claimant: "u-ahmad", what: "collision", incidentHoursAgo: 90, location: "Jalan Kebun, Klang",
+    claimant: "ahmad", what: "collision", incidentHoursAgo: 90, location: "Jalan Kebun, Klang",
     description: "Motorcycle hit my car door. Rider was okay.",
     plate: "BKE 5005", police: true, estimateSen: 180000,
   },
   {
-    claimant: "u-aina", what: "hit_and_run", incidentHoursAgo: 28, location: "Jalan Universiti, Petaling Jaya",
+    claimant: "aina", what: "hit_and_run", incidentHoursAgo: 28, location: "Jalan Universiti, Petaling Jaya",
     description: "Hit from behind and the other car drove away. Tail light broken.",
     // 28 h ago with no police report: the 24 h police deadline is overdue (shows on the manager escalation list).
     plate: "WXE 6006", police: false, estimateSen: 75000,
   },
   {
-    claimant: "u-aina", what: "collision", incidentHoursAgo: 160, location: "NKVE toll plaza",
+    claimant: "aina", what: "collision", incidentHoursAgo: 160, location: "NKVE toll plaza",
     description: "Scraped the barrier at the toll. Front left wing damaged.",
     plate: "WXF 7007", police: true, estimateSen: 310000,
     moves: [
-      { to: "in_review", by: "u-meiling", afterHours: 1 },
-      { to: "info_requested", by: "u-meiling", reason: "Please send the toll receipt or the time you passed the toll.", afterHours: 4 },
-      { to: "in_review", by: "u-aina", reason: "I passed around 7.40 in the evening.", afterHours: 20 },
-      { to: "approved", by: "u-meiling", reason: "Time matches toll records. Repair approved.", afterHours: 50 },
+      { to: "in_review", by: "meiling", afterHours: 1 },
+      { to: "info_requested", by: "meiling", reason: "Please send the toll receipt or the time you passed the toll.", afterHours: 4 },
+      { to: "in_review", by: "aina", reason: "I passed around 7.40 in the evening.", afterHours: 20 },
+      { to: "approved", by: "meiling", reason: "Time matches toll records. Repair approved.", afterHours: 50 },
     ],
   },
   {
-    claimant: "u-ahmad", what: "collision", incidentHoursAgo: 120, location: "Bulatan Kayangan, Shah Alam",
+    claimant: "ahmad", what: "collision", incidentHoursAgo: 120, location: "Bulatan Kayangan, Shah Alam",
     description: "Another car cut in at the roundabout and hit my front bumper.",
     plate: "BKF 8008", police: true, estimateSen: 260000,
-    moves: [{ to: "in_review", by: "u-daniel", afterHours: 70 }],
+    moves: [{ to: "in_review", by: "daniel", afterHours: 70 }],
   },
 ];
 

@@ -13,14 +13,14 @@ import { buildReportPins, type ScreenPins } from "./plan";
 // Test helpers only (used by *.test.ts in genui/). Fixed "now" so every number is repeatable.
 
 export const NOW = new Date("2026-12-15T04:00:00Z");
-export const NEEDS_AHMAD: Needs = SEED_USERS.find((u) => u.id === "u-ahmad")!.needs; // big text + one step + pictures
-export const NEEDS_AINA: Needs = SEED_USERS.find((u) => u.id === "u-aina")!.needs; // in a hurry
+export const NEEDS_AHMAD: Needs = SEED_USERS.find((u) => u.id === "ahmad")!.needs; // big text + one step + pictures
+export const NEEDS_AINA: Needs = SEED_USERS.find((u) => u.id === "aina")!.needs; // in a hurry
 
 export function makeClaim(status: Status = "info_requested", over: Partial<Claim> = {}): Claim {
   const incidentAt = new Date(NOW.getTime() - 20 * HOUR_MS).toISOString();
   return {
-    id: "TN-1001", claimantId: "u-ahmad", claimantName: "Pakcik Ahmad",
-    assigneeId: status === "submitted" ? null : "u-meiling", assigneeName: status === "submitted" ? null : "Officer Mei Ling",
+    id: "TN-1001", claimantId: "ahmad", claimantName: "Pakcik Ahmad",
+    assigneeId: status === "submitted" ? null : "meiling", assigneeName: status === "submitted" ? null : "Officer Mei Ling",
     status, what: "collision", incidentAt, location: "Persiaran Kayangan, Shah Alam",
     description: "Low-speed collision at a junction. Side mirror damaged.", plate: "BKD 2002",
     injured: false, drivable: true, policeReportFiled: false, estimatedSen: 145050, keywordHits: [], duplicateOf: null, aiHint: null,
@@ -33,7 +33,7 @@ export function makeHistory(status: Status): HistoryRow[] {
   const path: Status[] = ["submitted", "in_review", "info_requested", "in_review", "approved"];
   const upto: Record<Status, number> = { submitted: 0, in_review: 1, info_requested: 2, approved: 4, rejected: 1 };
   const rows = path.slice(0, upto[status] + 1).map<HistoryRow>((to, i, all) => ({
-    id: i + 1, claimId: "TN-1001", actorId: i === 0 ? "u-ahmad" : "u-meiling", actorName: i === 0 ? "Pakcik Ahmad" : "Officer Mei Ling",
+    id: i + 1, claimId: "TN-1001", actorId: i === 0 ? "ahmad" : "meiling", actorName: i === 0 ? "Pakcik Ahmad" : "Officer Mei Ling",
     fromStatus: i === 0 ? null : all[i - 1], toStatus: to, reason: i === 2 ? "Please upload a photo of the other car's number plate." : i === 0 ? "Claim reported" : null,
     at: new Date(NOW.getTime() - (10 - i) * HOUR_MS).toISOString(),
   }));

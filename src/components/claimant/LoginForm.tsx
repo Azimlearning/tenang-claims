@@ -52,7 +52,7 @@ export default function LoginForm() {
           required
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          className="w-full rounded-xl border border-line bg-card px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sea"
+          className="w-full rounded-xl border border-line bg-white px-3 py-2 text-black placeholder:text-neutral-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sea"
         />
       </label>
       <label className="block space-y-1">
@@ -64,7 +64,7 @@ export default function LoginForm() {
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded-xl border border-line bg-card px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sea"
+          className="w-full rounded-xl border border-line bg-white px-3 py-2 text-black placeholder:text-neutral-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sea"
         />
       </label>
       <button
