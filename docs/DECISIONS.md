@@ -68,6 +68,21 @@ Status: written 2026-12-15 before the event, amended the same day after the team
 - **Why:** Real server-side authorisation without building real auth in 3 hours (brief §5, §12).
 - **Trade-offs / rejected:** Real auth/OAuth (time, out of scope). Client-side checks only (not security). Secret via `SESSION_SECRET`, random per process if unset (A-05).
 
+### D-23 · Password sign-in replaces the demo picker (supersedes the sign-in part of D-11)
+
+- **Decision:** Users sign in with a username (the seeded user id) and a password. Passwords are stored as `scrypt` hashes from `node:crypto`. The picker (`SignInPicker.tsx`) and the password-less `POST /api/session` are removed. The HMAC-signed cookie and the `requireRole` / `requireOwnerOrOfficer` guards in every route handler are kept as they were (D-11 still holds for authorisation).
+- **Why:** The team agreed on 2026-12-15 to add a real login page. A password-less picker lets anyone sign in as any user, so it can't stay as the main path.
+- **Trade-offs / rejected:** OAuth or OIDC (too much setup for the time left). Keeping the picker alongside login (rejected: it bypasses login). Demo passwords are shared and listed in the README; this is still demo auth, not production auth.
+- **Why (in our words):** —
+
+### D-24 · Tamper-evident hash chain for claim history and login events
+
+- **Decision:** Each `history` row stores `row_hash = HMAC-SHA256(key, canonical fields + previous row's hash)`, per claim, starting from `LEGACY` for claims with pre-change rows. Each login attempt is a row in `auth_events` with the same chain over the whole table. The key is `HISTORY_HMAC_KEY` if set; otherwise a random key is generated once and stored in `settings`. Rows written before this change are reported as `legacy`, not failed.
+- **Why:** The brief asks every change to be kept in history. A hash chain makes a silent edit visible to the officer view and the demo, without adding a server or external service.
+- **Limitations (stated, not hidden):** If the key is stored in the same database, someone with full database access can rewrite the chain. The fix is to set `HISTORY_HMAC_KEY` from outside the database, or to anchor the latest hash somewhere external. Neither is done in this build.
+- **Trade-offs / rejected:** Signing each row with a public-key signature (more setup, the same key-location question). A plain SHA-256 with no key (rejected: anyone can recompute it after an edit).
+- **Why (in our words):** —
+
 ### D-14 · Real build before the event, brought in (amended 2026-12-15)
 
 - **Decision:** (C1) The team builds the real app before the event and brings it. The team's words: "Real build here, bring it." This replaces the earlier rule of a prep kit with no code.

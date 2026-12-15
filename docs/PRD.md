@@ -200,6 +200,8 @@ Canonical one-line list. Load-bearing entries are expanded as ADRs in [DECISIONS
 | D-11 | Demo sign-in picks a seeded user; HMAC-signed cookie via node:crypto; requireRole / requireOwnerOrOfficer in EVERY route handler | Real server-side checks without real auth (brief §5) |
 | D-12 | Money is integer sen (MYR), formatted only at the edge | No float errors (brief §5) |
 | D-13 | Local run only; GitHub Actions runs npm ci, lint, typecheck, test — never deploys | Brief asks for a local run (brief §3) |
+| D-23 | Password sign-in (scrypt, `node:crypto`) replaces the demo picker and the password-less `POST /api/session`; the cookie and guards are unchanged | Team agreed 2026-12-15: a real login page; the picker let anyone sign in as anyone |
+| D-24 | Tamper-evident HMAC hash chain on claim history and on login events; key from `HISTORY_HMAC_KEY` or stored once in `settings` | Team agreed 2026-12-15: hash every transaction and login; limitation stated in D-24 |
 | D-14 | Real build before the event, brought in (amended 2026-12-15, C1). The team's words: "Real build here, bring it". Replaces the prep-kit rule. Conflicts with brief §3 "built today"; accepted and disclosed | Team decision 2026-12-15 |
 | D-15 | One `docs/` tree (brief layout); TASKS.md doubles as STATUS; /newproject's `refdocs/` dropped | One place to look (interview) |
 | D-16 | Practice repo: feature reference (C3). Port ideas, never code: AI triage hint, AI-drafted message, raise-only keyword net with offline fallback, duplicate flag and stats. Credited in README | Different stack; integrity rule (brief §3); team decision 2026-12-15 |

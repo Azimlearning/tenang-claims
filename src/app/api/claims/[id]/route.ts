@@ -15,5 +15,7 @@ export const GET = apiHandler(async (_req: Request, ctx: RouteContext<"/api/clai
   const store = getStore();
   const claim = requireOwnerOrOfficer(user, store.getClaim(id));
   const history = store.getHistory(id);
-  return json({ claim, history, pins: buildPins(claim, history, serverNow()) });
+  // D-24: recompute the hash chain so the UI can show whether the history is intact.
+  const chain = store.verifyChain(id);
+  return json({ claim, history, chain, pins: buildPins(claim, history, serverNow()) });
 });

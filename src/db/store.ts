@@ -4,6 +4,7 @@
  * Human review: — — (pending)
  */
 import { DatabaseSync } from "node:sqlite";
+import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { checkTransition, type Actor, type Status } from "../core/status";
@@ -11,6 +12,8 @@ import { scanKeywords, raiseFlags } from "../core/keywords";
 import { offsetClock, type Clock } from "../core/clock";
 import { DEFAULT_NEEDS, type AiHint, type Claim, type HistoryRow, type IncidentKind, type Needs, type User } from "../core/types";
 import { seed } from "./seed";
+import { chainHash, GENESIS, LEGACY } from "../core/chain";
+import { hashPassword } from "../auth/password";
 
 // Repository over node:sqlite (D-02). changeStatus() writes the claim row + a history row in ONE transaction (D-05).
 // All SQL uses ? parameters — never string-built from user input.
@@ -32,6 +35,11 @@ CREATE TABLE IF NOT EXISTS history (
   from_status TEXT, to_status TEXT NOT NULL, reason TEXT, at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS auth_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL, user_id TEXT,
+  event TEXT NOT NULL CHECK (event IN ('login_ok','login_failed')), at TEXT NOT NULL,
+  prev_hash TEXT, row_hash TEXT
+);
 `;
 
 type Row = Record<string, unknown>;
@@ -44,6 +52,15 @@ export class Store {
     this.db = new DatabaseSync(path);
     this.db.exec("PRAGMA foreign_keys = ON;");
     this.db.exec(SCHEMA);
+    // Existing databases from before D-23/D-24 get the new columns. Rows written before then keep NULL hashes.
+    this.ensureColumn("users", "password_hash", "TEXT");
+    this.ensureColumn("history", "prev_hash", "TEXT");
+    this.ensureColumn("history", "row_hash", "TEXT");
+  }
+
+  private ensureColumn(table: string, column: string, type: string): void {
+    const cols = this.db.prepare(`PRAGMA table_info(${table})`).all() as Row[];
+    if (!cols.some((c) => c.name === column)) this.db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
   }
 
   /** Run fn inside BEGIN/COMMIT; roll back on any error. */
@@ -87,8 +104,97 @@ export class Store {
   insertUser(u: User): void {
     this.db.prepare("INSERT INTO users (id, name, role, needs_json) VALUES (?, ?, ?, ?)").run(u.id, u.name, u.role, JSON.stringify(u.needs));
   }
+  /** Stored password hash for a user, or null. Only the sign-in route reads it. */
+  getPasswordHash(userId: string): string | null {
+    const r = this.db.prepare("SELECT password_hash FROM users WHERE id = ?").get(userId) as Row | undefined;
+    return r?.password_hash ? String(r.password_hash) : null;
+  }
+
+  /** Give every user without a password the demo password (D-23). Existing users keep theirs. */
+  ensurePasswords(password: string): void {
+    const rows = this.db.prepare("SELECT id FROM users WHERE password_hash IS NULL").all() as Row[];
+    for (const r of rows) {
+      this.db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(password), String(r.id));
+    }
+  }
+
   setNeeds(userId: string, needs: Needs): void {
     this.db.prepare("UPDATE users SET needs_json = ? WHERE id = ?").run(JSON.stringify(needs), userId);
+  }
+
+  // ------------------------------------------------------------ hash chain (D-24)
+
+  /** HMAC key: HISTORY_HMAC_KEY if set, else a random key generated once and kept in settings. */
+  private hmacKey(): string {
+    if (process.env.HISTORY_HMAC_KEY) return process.env.HISTORY_HMAC_KEY;
+    const r = this.db.prepare("SELECT value FROM settings WHERE key = 'history_hmac_key'").get() as Row | undefined;
+    if (r) return String(r.value);
+    const k = randomBytes(32).toString("hex");
+    this.db.prepare("INSERT INTO settings (key, value) VALUES ('history_hmac_key', ?)").run(k);
+    return k;
+  }
+
+  private lastHistoryHash(claimId: string): string {
+    const last = this.db.prepare("SELECT row_hash FROM history WHERE claim_id = ? AND row_hash IS NOT NULL ORDER BY id DESC LIMIT 1").get(claimId) as Row | undefined;
+    if (last) return String(last.row_hash);
+    const any = this.db.prepare("SELECT 1 AS n FROM history WHERE claim_id = ? LIMIT 1").get(claimId);
+    return any ? LEGACY : GENESIS;
+  }
+
+  /** Every history write goes through here, so every row is chained. */
+  private appendHistory(claimId: string, actorId: string, from: Status | null, to: Status, reason: string | null, at: string): void {
+    const prev = this.lastHistoryHash(claimId);
+    const hash = chainHash(this.hmacKey(), [claimId, actorId, from, to, reason, at], prev);
+    this.db.prepare(
+      "INSERT INTO history (claim_id, actor_id, from_status, to_status, reason, at, prev_hash, row_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    ).run(claimId, actorId, from, to, reason, at, prev, hash);
+  }
+
+  /** Recompute one claim's chain. Rows with no hash are counted as legacy and not failures. */
+  verifyChain(claimId: string): { ok: boolean; checked: number; legacy: number; brokenAtId: number | null } {
+    const rows = this.db.prepare("SELECT * FROM history WHERE claim_id = ? ORDER BY id").all(claimId) as Row[];
+    const key = this.hmacKey();
+    let legacy = 0;
+    let checked = 0;
+    let prev: string | null = null;
+    for (const r of rows) {
+      if (r.row_hash == null) { legacy++; continue; }
+      const expectedPrev = prev ?? (legacy > 0 ? LEGACY : GENESIS);
+      const fields = [String(r.claim_id), String(r.actor_id), (r.from_status as string) ?? null, String(r.to_status), (r.reason as string) ?? null, String(r.at)];
+      const recomputed = chainHash(key, fields, String(r.prev_hash));
+      if (String(r.prev_hash) !== expectedPrev || recomputed !== String(r.row_hash)) {
+        return { ok: false, checked, legacy, brokenAtId: Number(r.id) };
+      }
+      prev = String(r.row_hash);
+      checked++;
+    }
+    return { ok: true, checked, legacy, brokenAtId: null };
+  }
+
+  /** Login attempts: one chain over the whole table. Never stores a password. */
+  recordAuthEvent(username: string, userId: string | null, event: "login_ok" | "login_failed"): void {
+    const last = this.db.prepare("SELECT row_hash FROM auth_events WHERE row_hash IS NOT NULL ORDER BY id DESC LIMIT 1").get() as Row | undefined;
+    const prev = last ? String(last.row_hash) : GENESIS;
+    const at = this.clock().now().toISOString();
+    const hash = chainHash(this.hmacKey(), [username, userId, event, at], prev);
+    this.db.prepare("INSERT INTO auth_events (username, user_id, event, at, prev_hash, row_hash) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(username, userId, event, at, prev, hash);
+  }
+
+  verifyAuthChain(): { ok: boolean; checked: number; brokenAtId: number | null } {
+    const rows = this.db.prepare("SELECT * FROM auth_events ORDER BY id").all() as Row[];
+    const key = this.hmacKey();
+    let prev = GENESIS;
+    let checked = 0;
+    for (const r of rows) {
+      const fields = [String(r.username), (r.user_id as string) ?? null, String(r.event), String(r.at)];
+      if (String(r.prev_hash) !== prev || chainHash(key, fields, prev) !== String(r.row_hash)) {
+        return { ok: false, checked, brokenAtId: Number(r.id) };
+      }
+      prev = String(r.row_hash);
+      checked++;
+    }
+    return { ok: true, checked, brokenAtId: null };
   }
 
   // ------------------------------------------------------------ claims
@@ -185,8 +291,7 @@ export class Store {
         .run(claimId, claimant.id, input.what, input.incidentAt, input.location, input.description, input.plate,
           flags.injured ? 1 : 0, flags.drivable ? 1 : 0, input.policeReportFiled ? 1 : 0, input.estimatedSen,
           JSON.stringify(kw.matched), dup, ts, ts);
-      this.db.prepare("INSERT INTO history (claim_id, actor_id, from_status, to_status, reason, at) VALUES (?, ?, NULL, 'submitted', ?, ?)")
-        .run(claimId, claimant.id, "Claim reported", ts);
+      this.appendHistory(claimId, claimant.id, null, "submitted", "Claim reported", ts);
       return this.getClaim(claimId)!;
     });
   }
@@ -205,8 +310,7 @@ export class Store {
       const ts = now.toISOString();
       const assignee = claim.status === "submitted" && to === "in_review" ? actor.id : claim.assigneeId;
       this.db.prepare("UPDATE claims SET status = ?, assignee_id = ?, updated_at = ? WHERE id = ?").run(to, assignee, ts, claimId);
-      this.db.prepare("INSERT INTO history (claim_id, actor_id, from_status, to_status, reason, at) VALUES (?, ?, ?, ?, ?, ?)")
-        .run(claimId, actor.id, claim.status, to, reason?.trim() || null, ts);
+      this.appendHistory(claimId, actor.id, claim.status, to, reason?.trim() || null, ts);
       return { ok: true as const, claim: this.getClaim(claimId)! };
     });
   }
@@ -221,7 +325,7 @@ export class Store {
 
   /** Raw history insert, used only by the seed to backdate events. */
   insertHistoryRaw(claimId: string, actorId: string, from: Status | null, to: Status, reason: string | null, at: string): void {
-    this.db.prepare("INSERT INTO history (claim_id, actor_id, from_status, to_status, reason, at) VALUES (?, ?, ?, ?, ?, ?)").run(claimId, actorId, from, to, reason, at);
+    this.appendHistory(claimId, actorId, from, to, reason, at);
   }
   setClaimStateRaw(claimId: string, status: Status, assigneeId: string | null, updatedAt: string): void {
     this.db.prepare("UPDATE claims SET status = ?, assignee_id = ?, updated_at = ? WHERE id = ?").run(status, assigneeId, updatedAt, claimId);
@@ -240,6 +344,8 @@ export function getStore(): Store {
     // ASSUMED (A-05): default DB path.
     const s = new Store(process.env.TENANG_DB_PATH || "./data/tenang.db");
     if (s.isEmpty()) seed(s, new Date());
+    // D-23: demo password for accounts that have none yet (set DEMO_PASSWORD to change it).
+    s.ensurePasswords(process.env.DEMO_PASSWORD || "demo1234");
     g.__tenangStore = s;
   }
   return g.__tenangStore;

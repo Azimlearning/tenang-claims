@@ -15,7 +15,7 @@ const BASE = "http://localhost:3200";
 
 async function signedIn(userId: string): Promise<APIRequestContext> {
   const ctx = await pwRequest.newContext({ baseURL: BASE });
-  const res = await ctx.post("/api/session", { data: { userId } });
+  const res = await ctx.post("/api/auth/login", { data: { username: userId, password: "demo1234" } });
   expect(res.status()).toBe(200);
   return ctx;
 }
@@ -79,7 +79,7 @@ test("happy path through the API: every step is saved in the claim history", asy
 });
 
 async function signInInBrowser(page: Page, userId: string) {
-  const res = await page.request.post("/api/session", { data: { userId } }); // cookie lands in the browser context
+  const res = await page.request.post("/api/auth/login", { data: { username: userId, password: "demo1234" } }); // cookie lands in the browser context
   expect(res.status()).toBe(200);
 }
 

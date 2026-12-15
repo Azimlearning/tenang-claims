@@ -82,3 +82,10 @@ AI gave: recommended the secret hook and an AI-USAGE header hook
 Decision: OVERRODE (team): AI-USAGE header hook declined. Secret hook kept (D-18). The i18n parity test that was also chosen is dropped with English only (D-21).
 Why (in our words): —
 Commit: —
+
+## J-11 · — · P4
+Asked: add a password sign-in page and a cryptographic hash on every transaction and every login
+AI gave: scrypt password hashes from node:crypto (no new dependency); a per-claim HMAC chain on history rows and one global HMAC chain on login attempts; a sign-in form replacing the picker; a chain verdict in the claim API
+Decision: team agreed both features on 2026-12-15, to be committed on main. Picker removed (D-23). Hash key stored in the database unless HISTORY_HMAC_KEY is set; limitation recorded (D-24)
+Why (in our words): —
+Commit: —

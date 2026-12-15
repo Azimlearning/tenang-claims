@@ -5,11 +5,10 @@
  */
 import { getStore } from "../db/store";
 import { currentUser } from "../auth/session";
-import SignInPicker from "../components/claimant/SignInPicker";
-import { needChips } from "../components/claimant/needs";
+import LoginForm from "../components/claimant/LoginForm";
 import Nyu from "../components/mascot/Nyu";
 
-// Landing + demo sign-in picker. Pick a seeded user to see their screens.
+// Landing + password sign-in (D-23). Demo accounts are listed by username; the demo password is in the README.
 export default async function Home() {
   const [user, users] = [await currentUser(), getStore().listUsers()];
   return (
@@ -23,10 +22,21 @@ export default async function Home() {
           </p>
         </div>
       </section>
-      <section aria-labelledby="pick" className="space-y-4">
-        <h2 id="pick" className="text-xl font-semibold">Who is using Tenang today?</h2>
-        {user && <p className="text-sm text-muted">Signed in as {user.name}. Pick someone else to switch.</p>}
-        <SignInPicker users={users.map((u) => ({ id: u.id, name: u.name, role: u.role, chips: needChips(u.needs) }))} />
+      <section aria-labelledby="signin" className="mx-auto max-w-md space-y-4">
+        <h2 id="signin" className="text-xl font-semibold">Sign in</h2>
+        {user && <p className="text-sm text-muted">Signed in as {user.name}. Sign in as someone else to switch.</p>}
+        <LoginForm />
+        <div className="space-y-2 text-sm text-muted">
+          <p className="font-medium text-ink">Demo accounts (fictional)</p>
+          <ul className="grid gap-1">
+            {users.map((u) => (
+              <li key={u.id}>
+                <code>{u.id}</code> · {u.name} · {u.role === "officer" ? "claims officer" : "claimant"}
+              </li>
+            ))}
+          </ul>
+          <p>Password for all demo accounts: <code>demo1234</code></p>
+        </div>
       </section>
     </div>
   );
