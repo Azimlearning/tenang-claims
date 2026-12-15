@@ -9,7 +9,7 @@ import type { Needs } from "../../core/types";
 import type { Mood, ResolvedPlan } from "../../genui/plan";
 
 // The single place where the compare page touches the claimant-side renderer (LANE C).
-// The renderer itself shows the mood frame, the source badge and the red "Blocked by guard" chip.
+// The guard report sits beside the frame on the compare page.
 export function PlanFrame({ plan, needs, moodOverride }: { plan: ResolvedPlan & { sourceLabel?: string }; needs: Needs; moodOverride?: Mood }) {
   return <GenuiRenderer resolved={plan} ctx={contextFor(needs, moodOverride)} />;
 }

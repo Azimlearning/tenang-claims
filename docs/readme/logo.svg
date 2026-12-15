@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Nyu the sea turtle, the Tenang mascot">
+  <ellipse cx="22" cy="76" rx="14" ry="8" fill="#5FBFA8" transform="rotate(-25 22 76)"/>
+  <ellipse cx="98" cy="76" rx="14" ry="8" fill="#5FBFA8" transform="rotate(25 98 76)"/>
+  <ellipse cx="38" cy="100" rx="11" ry="7" fill="#5FBFA8"/>
+  <ellipse cx="82" cy="100" rx="11" ry="7" fill="#5FBFA8"/>
+  <ellipse cx="60" cy="74" rx="40" ry="31" fill="#0F766E" stroke="#115E59" stroke-width="3"/>
+  <g fill="none" stroke="#F5E6C8" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity="0.9">
+    <path d="M60 58 l12 7 v14 l-12 7 l-12 -7 v-14 z"/>
+    <path d="M60 58 v-8 M72 65 l9 -5 M72 79 l9 5 M60 86 v8 M48 79 l-9 5 M48 65 l-9 -5"/>
+  </g>
+  <circle cx="60" cy="38" r="21" fill="#5FBFA8" stroke="#115E59" stroke-width="2"/>
+  <circle cx="51" cy="36" r="4.5" fill="#fff"/><circle cx="69" cy="36" r="4.5" fill="#fff"/>
+  <circle cx="51" cy="36" r="2.6" fill="#0F172A"/><circle cx="69" cy="36" r="2.6" fill="#0F172A"/>
+  <path d="M53 45 q7 7 14 0" stroke="#0F172A" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <circle cx="44" cy="45" r="3.5" fill="#F4A6A0" opacity="0.7"/><circle cx="76" cy="45" r="3.5" fill="#F4A6A0" opacity="0.7"/>
+</svg>

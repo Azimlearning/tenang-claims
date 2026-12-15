@@ -7,10 +7,9 @@
 
 import type { ComponentType } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { ShieldBan, Sparkles } from "lucide-react";
 import type { CatalogId, RenderBlock, ResolvedPlan } from "../../genui/plan";
 import { screenMood } from "../../genui/explain";
-import { Badge, cx } from "../ui/primitives";
+import { cx } from "../ui/primitives";
 import BuddyTip from "./BuddyTip";
 import CallMeCard from "./CallMeCard";
 import ClaimTracker from "./ClaimTracker";
@@ -52,7 +51,7 @@ function blockKeys(blocks: RenderBlock[]): string[] {
 type Renderable = Pick<ResolvedPlan, "plan" | "badge" | "blocked"> & Partial<Pick<ResolvedPlan, "fallbackReason" | "source">> & { sourceLabel?: string };
 
 export default function GenuiRenderer({ resolved, ctx, animate = false }: { resolved: Renderable; ctx: RenderContext; animate?: boolean }) {
-  const { plan, badge, blocked } = resolved;
+  const { plan } = resolved;
   const mood = MOOD_STYLE[screenMood(plan, ctx.moodOverride)];
   const keys = blockKeys(plan.blocks);
   return (
@@ -62,22 +61,6 @@ export default function GenuiRenderer({ resolved, ctx, animate = false }: { reso
         className={cx("overflow-hidden rounded-3xl border", mood.border, mood.tint, plan.textScale === "large" ? "text-scale-large" : "text-base")}
       >
         <div aria-hidden className={cx("h-1.5", mood.bar)} />
-        <div className="flex flex-wrap items-center gap-2 px-3 pt-3 text-xs sm:px-4">
-          <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider text-ink">
-            <span aria-hidden className={cx("h-2.5 w-2.5 rounded-full", mood.bar)} />
-            Screen mood: {mood.label}
-          </span>
-          <Badge tone="sea">
-            <Sparkles aria-hidden size={12} /> {resolved.sourceLabel ?? badge}
-          </Badge>
-          {resolved.fallbackReason && <Badge tone="warning">Safe preset shown</Badge>}
-          {blocked.length > 0 && (
-            <Badge tone="danger" className="text-sm">
-              <ShieldBan aria-hidden size={14} />
-              Blocked by guard: model tried to add {blocked.map((b) => `'${b}'`).join(", ")}
-            </Badge>
-          )}
-        </div>
         <div className={cx("flex flex-col p-3 sm:p-4", stackGap(ctx))}>
           <AnimatePresence initial={false} mode="popLayout">
             {plan.blocks.map((block, i) => {

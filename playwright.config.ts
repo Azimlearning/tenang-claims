@@ -24,9 +24,9 @@ export default defineConfig({
       webServer: {
         command: `npm run dev -- -p ${PORT}`,
         url: `http://localhost:${PORT}`,
-        reuseExistingServer: false,
+        reuseExistingServer: !!process.env.E2E_REUSE_SERVER, // set when a server is already running on the e2e port
         timeout: 120_000,
-        env: { TENANG_DB_PATH: "./data/e2e.db", SESSION_SECRET: "e2e-only-secret", GENUI_MODE: "preset" },
+        env: { NEXT_DIST_DIR: ".next-e2e", TENANG_DB_PATH: "./data/e2e.db", SESSION_SECRET: "e2e-only-secret", GENUI_MODE: "preset" },
       },
     },
   ],

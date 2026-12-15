@@ -26,13 +26,13 @@ export default function PriorityAction({ slots, ctx }: BlockProps) {
       aria-label="Do this first"
       data-pinned
       className={cx(
-        "flex flex-col gap-3 rounded-2xl border-2 p-4 text-ink shadow-md sm:flex-row sm:items-center",
+        "flex flex-wrap items-center gap-3 rounded-2xl border-2 p-4 text-ink shadow-md",
         a.urgent ? "border-coral border-l-8 bg-coral/10" : "border-sea bg-sea/10",
         large && "p-6",
       )}
     >
       <Icon aria-hidden className={cx("shrink-0", a.urgent ? "text-coral" : "text-sea", large ? "h-12 w-12" : "h-8 w-8")} />
-      <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-[11rem] flex-1 space-y-1">
         <p className="text-xs font-bold uppercase tracking-wider text-muted">Do this first</p>
         <p className={cx("font-bold", large ? "text-2xl" : "text-lg")}>
           {a.title} <PinLock what="priority action" />

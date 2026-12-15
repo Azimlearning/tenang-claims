@@ -85,7 +85,7 @@ Plans: `docs/plans/` · how-to: `docs/execution/` (same filenames).
 | P5 | Home (property) cover beside car cover (D-30): cover choice, four home incident types, address, home rules PENDING REVIEW | team, 2026-12-15 | — | 🔶 code, unit tests and live API checks done; home rules and documents not yet approved by a teammate; Playwright e2e not run in the sandbox |
 | P6 | Claims checked against the claimant's own policy (D-38): policy chooser, line and plate/address from the policy, period and cover checks, policy cards, AI review cap | user request, 2026-12-15 | — | 🔶 code, unit tests and live API checks done; plans, coverage table and limits are ASSUMED (A-13) and not approved by a teammate; Playwright e2e updated, not run in the sandbox; browser look of the new screens not checked |
 | P4 | Password sign-in (D-23) and hash chain on history and logins (D-24) | team, 2026-12-15 | — | 🔶 code, unit tests and live API checks done; `npm run build` blocked in the sandbox by Google Fonts (see changelog) |
-| Notifications | Status-change emails (D-29) | Afif2473, 2026-12-15 | — | 🔶 code, unit tests and live run against a local SMTP server done; real Mailtrap inbox not yet checked |
+| Notifications | Status-change emails (D-29) | Afif2473, 2026-12-15 | — | ✅ code, unit tests and live run against a local SMTP server done; user reported 2026-12-15 that Mailtrap and the mail functions work (not re-run by Claude) |
 | 0.13 | `.env.example` + ignore check | P4 | 0:15–0:20 | 🔶 `.env.example` written; `.gitignore` merged; ignore check not run |
 | 0.14 | CI workflow | P4 | 0:20–0:35 | ⬜ no `.github/` folder yet |
 | 0.15 | Seed persona copy, English | P4 | 0:20–0:40 | 🔶 `src/i18n/en.ts` present; no `ms.ts` (Bahasa Malaysia dropped, D-21) |

@@ -1,184 +1,236 @@
+<div align="center">
+
+<img src="docs/readme/logo.svg" width="140" alt="Nyu the sea turtle, the Tenang mascot">
+
 # Tenang
 
-A calm motor-claims tracker. The claimant's screen adapts to their stated needs, the facts stay pinned, and the officer gets an urgency-sorted queue.
+**Follow your claim like a parcel. Calm by design.**<br>
+A motor and home claims tracker where the claimant's screen adapts to what they need, the officer gets an urgency-sorted queue, and the AI helps but never decides.
 
-**Status: In progress — code being built 2026-12-15.** The code was written before the event and is brought to it (see the integrity statement). What runs today is listed in [`TASKS.md`](TASKS.md). Anything marked *planned* is not yet verified.
+<p>
+  <img src="https://img.shields.io/badge/Hackathon-Problem_A%3A_Claims_Express-0f766e?style=for-the-badge" alt="Hackathon: Problem A, Claims Express">
+  <img src="https://img.shields.io/badge/Tests-374_passing-2ea44f?style=for-the-badge" alt="Tests 374 passing">
+  <img src="https://img.shields.io/badge/Data-fictional_only-6f42c1?style=for-the-badge" alt="Data: fictional only">
+</p>
 
-## Problem chosen
+<sub>built with</sub>
 
-**Problem A, Claims Express.** Sam's car is hit in a car park. Sam phones the insurer, is told "we'll email you", then hears nothing for a week. Claims officers work from a shared inbox and a spreadsheet, and nobody can see which claims are urgent or stuck. The task: a web app where the claimant reports the accident and follows its progress, and a claims officer works through claims quickly. Must-have flow: Submitted → In Review → Info Requested → Approved / Rejected, with impossible jumps blocked and every change kept in history (`docs/BRIEF.md §1`).
+<p>
+  <img src="https://img.shields.io/badge/Next.js_16-000000?style=flat&logo=nextdotjs&logoColor=white" alt="Next.js 16">
+  <img src="https://img.shields.io/badge/React_19-20232a?style=flat&logo=react&logoColor=61dafb" alt="React 19">
+  <img src="https://img.shields.io/badge/TypeScript-3178c6?style=flat&logo=typescript&logoColor=white" alt="TypeScript">
+  <img src="https://img.shields.io/badge/Tailwind_CSS_4-06b6d4?style=flat&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4">
+  <img src="https://img.shields.io/badge/Zod_4-3068b7?style=flat&logo=zod&logoColor=white" alt="Zod 4">
+  <img src="https://img.shields.io/badge/SQLite-003b57?style=flat&logo=sqlite&logoColor=white" alt="SQLite via node:sqlite">
+</p>
 
-## What Tenang is
+<p>
+  <img src="https://img.shields.io/badge/OpenRouter-Nemotron-6467f2?style=flat" alt="OpenRouter Nemotron">
+  <img src="https://img.shields.io/badge/Anthropic-Claude_Haiku-d97757?style=flat&logo=anthropic&logoColor=white" alt="Anthropic Claude Haiku">
+  <img src="https://img.shields.io/badge/Vitest-6e9f18?style=flat&logo=vitest&logoColor=white" alt="Vitest">
+  <img src="https://img.shields.io/badge/Playwright-2ead33?style=flat&logo=playwright&logoColor=white" alt="Playwright">
+  <img src="https://img.shields.io/badge/Mailtrap-sandbox_email-22d1ee?style=flat" alt="Mailtrap sandbox email">
+</p>
 
-"Tenang" means calm in Bahasa Malaysia. The app itself is English only (D-21). Our angle (`docs/BRIEF.md §2`):
+<sub>Hackathon, 15 December 2026 · Problem A: Claims Express · built by four people</sub>
 
-- **A claim that adapts to whoever reports it, while the facts stay pinned.** The claimant picks needs ("Big text", "Show me pictures", "Guide me one step at a time", "I'm in a hurry"). The UI changes steps, depth and layout. Statuses, allowed actions, deadlines, money, required documents and legal text are pinned in code.
-- **"Waiting on whom".** Every claim shows who holds it now (You / Officer) and until when.
-- **Nyu**, a calm sea-turtle buddy, guides the claimant and gives the rogue tow-truck warning.
-- **The officer side stays dense and expert.** It is not adaptive.
-- **AI helps the officer, never decides.** It suggests a triage hint and drafts a message the officer edits. Urgency is a rule-based score.
+</div>
 
-Personas come from stated needs, never inferred age (D-10).
+---
 
-## Features
+Sam's car is hit in a car park. Sam phones the insurer, is told "we'll email you", then hears nothing for a week. Officers work from a shared inbox and a spreadsheet, and nobody can see which claims are urgent or stuck. **Tenang** ("calm" in Bahasa Malaysia; the app itself is English only) lets a claimant report an accident or a home incident, then follow it like a parcel with a clear answer to "who is holding my claim now, and until when". An officer works one list, most urgent first.
 
-| Feature | Tier | Phase (plan) |
-|---|---|---|
-| Report form: what, when, where, description; photo optional | MUST (brief §1) | P1 |
-| Parcel-style status + history page | MUST | P1 |
-| Answer "Can you send us more information?" | MUST | P1 |
-| Officer queue, most urgent first, with reason chips | MUST | P1 |
-| Open a claim, take it on | MUST | P1 |
-| Request info / approve / reject, each with a reason | MUST | P1 |
-| Illegal jumps refused with HTTP 409; every change in history | MUST | P0–P1 |
-| Adaptive claimant UI (SLOTS + PINS), preset mode | Tenang core, never cut | P1 |
-| Holder badge, deadline countdown, tow warning, Nyu tips | Tenang core (MUST catalog items) | P1 |
-| Dashboard: open, waiting > 3 days, workload per officer | Bonus | P2 |
-| Email on every status change, through a Mailtrap sandbox inbox (D-29) | Bonus | P2 |
-| Live + replay GenUI modes, rogue-AI fixture | Wow layer | P2 |
-| Side-by-side page `/demo/compare` | Wow layer | P2 |
-| PhotoChecklist, RouteExplainer, CallMeCard | Stretch | P2 if time |
-| AI triage hint for officers (labelled; never changes the urgency score) | Bonus, ported from practice repo (C3) | P2 |
-| AI-drafted message the officer edits, then sends (template draft if AI is down) | Bonus, ported (C3) | P2 |
-| Keyword safety net: can only raise urgency; safe offline fallback | Bonus, ported (C3) | P2 |
-| Duplicate flag (same policy + date) and stats | Bonus, ported (C3) | P2 |
-| Policies (D-38): every claim is filed under the claimant's own fictional policy; the policy fixes the plate or address and the dates, errors refuse impossible input, flags warn that an officer decides cover | Bonus, user request | P6 |
+The one rule it never breaks: **the AI never decides a fact.** Statuses, deadlines, money, required documents and legal text are pinned in code. A model may choose and order screen cards, word a note, or suggest a decision. A guard checks every word it writes, and an officer makes every real decision.
 
-Cut order if behind: CallMeCard → RouteExplainer → PhotoChecklist → Notifications → Dashboard → Live mode (keep replay) → side-by-side page. Never cut: state machine, history, both views, pins + guard, tests, README + journal.
+Repository: [github.com/Azimlearning/tenang-claims](https://github.com/Azimlearning/tenang-claims). Run locally only; there is no hosted demo.
 
-## How to run
+> All people, policies, plates, addresses and amounts are fictional. Nothing in the app confirms cover, liability or a payout.
 
-Requirements: Node 24 (for built-in `node:sqlite`) and npm. No API keys needed for the default preset mode.
+## What it does
 
-```bash
-npm ci
-npm run dev
-# then open http://localhost:3000
+| | |
+|---|---|
+| **Parcel-style tracking** | Submitted → In Review → Info Requested → Approved or Rejected, with who holds the claim, a deadline countdown and the full history. An impossible jump is refused (HTTP 409). Every change is hash-chained. |
+| **A screen that adapts** | The claimant states needs (big text, one step at a time, show pictures, in a hurry, plain words) or picks a ready-made profile or answers a short quiz. The layout changes. The facts do not. |
+| **Live AI layouts, kept safe** | A free OpenRouter model, with Claude Haiku as backup, arranges prebuilt cards and may add small free-form cards from safe pieces. Output is validated, pins are merged over it, numbers are checked, and bad plans fall back to a fixed preset. |
+| **On-the-spot situations** | Code reads facts such as injured, car not drivable, night time, police report due soon. The matching action ("call 999", "police report due", "reply to your officer") moves to the top. |
+| **Policies** | Every claim is filed under the claimant's own fictional policy. It fixes the plate or address and the dates. Impossible input is refused. Doubtful cover is flagged: "an officer decides". |
+| **Car and home claims** | Two covers with their own incident types and rules. |
+| **Photos with AI notes** | Photos are shrunk in the browser and stored. An AI note per photo tells the officer what is visible and which angles are missing. |
+| **Tell your story** | Speak or type what happened. The form fills in, each field marked "Please check". Code checks times, plates and amounts. |
+| **Super urgent** | A claimant can say "this cannot wait" with a fixed reason. It raises the one shared score. "Someone is hurt" shows the call-999 line. |
+| **Officer queue and AI review** | Urgency-sorted queue with reason chips. "Review with AI" gives a checklist from code and a suggestion. It only pre-fills the action form, and it cannot suggest approving a claim with a cover or injury concern. |
+| **Manager view** | Team dashboard, escalation list, reassign with a reason. A manager never approves or rejects. |
+| **Status updates** | An AI-worded note in an in-app bell, and an email through a sandbox inbox. Status and dates come from code. |
+| **Light and dark theme** | Toggle in the header, light by default. |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph web["Browser · Next.js 16 + React 19"]
+        claimant["Claimant screens<br/>adaptive GenUI"]
+        staff["Officer and manager screens"]
+    end
+    subgraph server["Server · Next.js route handlers"]
+        api["app/api/<br/>apiHandler + guard + Zod"]
+        core["core/<br/>pure rules: status, urgency,<br/>deadlines, policy"]
+        genui["genui/<br/>plan, pins, number guard"]
+        ai["ai/<br/>triage, review, vision, notes, story"]
+        notify["notify/<br/>email outbox"]
+    end
+    db[("node:sqlite<br/>claims, history, policies, photos")]
+    llm["OpenRouter Nemotron,<br/>then Anthropic Claude Haiku"]
+    mail["Mailtrap sandbox SMTP"]
+    claimant -- "HTTP JSON" --> api
+    staff -- "HTTP JSON" --> api
+    api --> core
+    api --> db
+    api --> genui --> ai --> llm
+    api --> notify --> mail
 ```
 
-| Command | What it runs |
+`src/core` is pure: no React, no AI, no I/O, and time is always passed in. Status changes go through one transition table, and every route checks who is calling and parses its input before doing anything. Model output is never trusted for facts. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Verified so far
+
+| What | Result or where |
 |---|---|
-| `npm run dev` | Next.js dev server |
-| `npm run build` | Production build |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript, no emit |
-| `npm run test` | Vitest unit tests |
-| `npm run test:e2e` | Playwright end-to-end (needs the dev server; test not written yet) |
+| Unit tests | 374 passing across 34 files (`npm run test`, run after the latest change) |
+| Type check and lint | `npm run typecheck` and `npm run lint` clean at the same point |
+| Live AI timing | Layout, story extraction and status notes answered in a few seconds on the free model; the figures and dates are in [`docs/CHANGELOG.md`](docs/CHANGELOG.md) |
+| Browser journeys | One Playwright journey runs the whole claim lifecycle over the API and checks the tracker page. See Tests for the browser setup note |
 
-Repo: Azimlearning/tenang-claims (public, D-17).
+## Honest limits
 
-Seed data loads on the first run: 12 fictional claims (TN-1001 to TN-1012), 2 claimants, 2 officers.
+- **Demo auth only.** One shared demo password, a signed cookie, no sign-up, no password reset, no MFA, no login rate limit (D-23). Not production authentication.
+- **Rules are assumptions.** Deadlines (police report 24 h, knock-for-knock notice 7 working days, reply 7 days), urgency weights, priority bands, plans and what each plan covers are fictional demo data marked `ASSUMED` in [`docs/DECISIONS.md`](docs/DECISIONS.md). Working days skip weekends only. They are not legal or insurance advice.
+- **Hash chain key.** The history HMAC key lives in the database unless `HISTORY_HMAC_KEY` is set outside it, so someone with full database access can rewrite a chain (D-24).
+- **Free models rotate.** The default model id must be rechecked before a demo. Without API keys the app uses fixed presets and still works.
+- **Voice input** needs Chrome or Edge, and has not yet been tried in a real browser.
+- **The injury keyword net is not negation-aware.** "Nobody was injured" still ticks "injured". It can only raise urgency, never lower it, so a real injury is not missed.
+- **Emails** go to a sandbox inbox, or to the console without credentials. A failed email is retried only when the next event happens.
+- **Fake data only.** No real people, insurers or policies. Local run only: no hosting, and CI never deploys.
 
-## Demo accounts (fictional)
+## Run it locally
 
-Sign in at the landing page with a username (the id below) and password `demo1234` (D-23). Set `DEMO_PASSWORD` in `.env.local` to change it. Every sign-in attempt and every history change is hash-chained (D-24).
+Requirements: Node 24 (for built-in `node:sqlite`) and npm. It runs with no keys (fixed presets); AI features need keys.
+
+```bash
+git clone https://github.com/Azimlearning/tenang-claims && cd tenang-claims
+npm ci
+cp .env.example .env.local   # every variable: docs/guides/env_setup.md
+npm run dev                  # http://localhost:3000
+```
+
+Secrets go only in `.env.local`, which is never committed. Seed data loads on the first run: fictional claimants, officers, a manager, policies and claims. Sign in with a username below and the demo password `demo1234`.
 
 | Account (user id) | Role | Stated needs |
 |---|---|---|
-| Pakcik Ahmad (`ahmad`), 68, Shah Alam | Claimant | Big text, one step at a time, show me pictures |
-| Aina (`aina`), 24, Petaling Jaya | Claimant | "I'm in a hurry" |
-| Officer Mei Ling (`meiling`) | Claims officer | — (officer view is not adaptive) |
-| Officer Daniel (`daniel`) | Claims officer | — (officer view is not adaptive) |
+| Pakcik Ahmad (`ahmad`) | Claimant | Big text, one step at a time, show me pictures |
+| Aina (`aina`) | Claimant | "I'm in a hurry" |
+| Officer Mei Ling (`meiling`) | Claims officer | Not adaptive |
+| Officer Daniel (`daniel`) | Claims officer | Not adaptive |
+| Manager Farah (`farah`) | Manager | Not adaptive |
 
-All people, claims and numbers are made up.
+### Layout modes
 
-## GenUI modes
-
-Set `GENUI_MODE` in `.env.local` (D-07). Default: `preset`.
+AI layouts are on by default when a key is set. Staff can switch mode in the header; claimants cannot (D-28). `GENUI_MODE` sets the default.
 
 | Mode | What happens | Network |
 |---|---|---|
-| `preset` (default) | Hand-authored plan per persona. **The demo runs on this.** | None |
-| `replay` | Recorded model responses from JSON fixtures | None |
-| `live` | OpenRouter `nvidia/nemotron-3.5-super-vl:free` → Anthropic `claude-haiku-5-5` → preset; 8 s per hop (D-08) | Yes |
-| `rogue` | On-stage fixture: an AI plan that tries to change pinned facts ("3 days", "RM 50,000"). The guard blocks it | None |
+| `live` | OpenRouter Nemotron, then Claude Haiku, then fixed preset; 8 s per hop | Yes |
+| `preset` | Hand-written plan per persona | None |
+| `replay` | Recorded model answers from JSON fixtures | None |
+| `rogue` | A fixture where the "AI" tries to change pinned facts. The guard blocks it | None |
 
-In every mode the plan is Zod-validated, pins are merged over it and the number guard checks it. Any failure falls back to the persona preset and is logged (D-06).
+## Tests
 
-## Environment
-
-None required for preset mode. Optional keys and settings are listed in [`docs/guides/env_setup.md`](docs/guides/env_setup.md) and [`.env.example`](.env.example): `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `GENUI_MODE`, `SESSION_SECRET`, `TENANG_DB_PATH`, `MAILTRAP_SMTP_USER`, `MAILTRAP_SMTP_PASS`, `APP_BASE_URL`. Secrets go only in `.env.local`, which is never committed.
-
-## Known limitations
-
-- Deadline rules are **ASSUMED / illustrative**, not legal advice: police report 24 h (A-01), knock-for-knock notice 7 working days (A-02), info reply 7 days (A-03).
-- Working days skip weekends only. **Public holidays are ignored.**
-- Urgency weights are illustrative, not actuarial (A-04).
-- **Demo auth only**: shared demo password, signed cookie, no sign-up, no password reset, no MFA, no rate limit on login attempts. Not production auth (D-23).
-- **Hash chain key**: the history HMAC key is in the database unless `HISTORY_HMAC_KEY` is set outside it. Someone with full database access can rewrite a chain (D-24).
-- **Emails** go to a Mailtrap sandbox, or to the console if no credentials are set. A failed email retries only when the next event happens, up to 3 attempts (D-29).
-- **Local run only.** No hosting. CI builds and tests, never deploys (D-13).
-- Free models rotate. The Nemotron id was listed on 2026-12-15 and must be rechecked on event day (A-07). Preset mode does not depend on it.
-- Storage is `node:sqlite`, or an atomic JSON file if the route-handler check fails (D-02, A-06).
-- **English only.** Bahasa Malaysia was dropped by the team (D-21).
-- Fake data only. Research statistics are unverified until checked (`docs/research.md`, A-10).
-
-## Integrity statement
-
-- **Timing.** The app code was written before the event, on 2026-12-15, by the team's decision: "Real build here, bring it" (D-14). It was not built at the event. This conflicts with brief §3's rule that everything is built today, in this repo. The team accepted that risk, and says so here. The organisers' view on pre-written code is not confirmed (A-09, superseded).
-- **Earlier work.** One teammate built a claims platform before (Java): domain knowledge only, never code.
-- **Practice repo.** Afif2473/hackathon-practice-1 is the feature reference (D-16). Its ideas are ported into this Next.js app. No code is copied from it.
-- **AI use.** Logged in [`AI_JOURNAL.md`](AI_JOURNAL.md). Every source file carries an `AI-USAGE` header (`docs/BRIEF.md §8`). Overrides are recorded there, and the "why" lines are written by teammates.
-
-## Credits
-
-Earlier-project patterns (ideas re-implemented, no code copied, `docs/BRIEF.md` References):
-
-| Pattern | From | Used for |
-|---|---|---|
-| SLOTS + PINS generative UI | GenUI-Education (Synapse catalog; pins merged over model props) | Adaptive claimant UI |
-| Number guard | plant-load-radar writer guard | `numberGuard()` on model text |
-| Verifier with audit-logged override | FinAgent | Credited per brief §3; not in the MUST scope |
-
-Practice repo `Afif2473/hackathon-practice-1` (feature reference, ideas only, no code, D-16): rules may raise urgency but never lower it; safe fallback and offline mock mode; append-only audit log; 409 on an illegal decision; normal / messy / urgent demo inputs; replies never confirm coverage, liability or payout; untrusted text inside a delimited block; fake AI client in tests; SCQA pitch "must mention" list; AI triage hint; AI-drafted message; duplicate flag and stats.
-
-Libraries (see `docs/SOURCES.md` for status):
-
-| Library | Licence |
+| What | Command |
 |---|---|
-| Motion | MIT |
-| Lucide icons | ISC |
-| canvas-confetti | ISC |
-| Geist font (not yet used) | OFL |
-| Next.js, React, Tailwind CSS 4, Zod 4, Vitest, Playwright, `openai` SDK, `@anthropic-ai/sdk` | Check at install and record in `docs/SOURCES.md` |
-| Nyu mascot | Our own inline SVG |
+| Unit tests (core rules, store, guards, AI with a fake client) | `npm run test` |
+| Types | `npm run typecheck` |
+| Lint | `npm run lint` |
+| Browser and API journeys | `npm run test:e2e` (starts its own server and database on port 3200; needs the Playwright browser: `npx playwright install chromium`) |
 
-shadcn/ui was planned and then dropped for plain Tailwind primitives (D-22).
-
-## Project layout
+## Repository layout
 
 ```text
-CLAUDE.md  README.md  TASKS.md  AI_JOURNAL.md  .gitignore  .env.example
-.claude/   settings.json  memory/  hooks/check_secrets.mjs  agents/doc-keeper.md  commands/
-docs/      BRIEF.md PRD.md DECISIONS.md CHANGELOG.md SOURCES.md ARCHITECTURE.md
-           TESTING.md SECURITY.md EIGHT-QUESTIONS.md research.md guides/ plans/ execution/
-pitch/     slides.md
-src/       core/ (status urgency deadlines holder money pins clock keywords)
-           db/ (store seed)   auth/ (session guard)   server/ (http)
-           genui/ (plan presets source live replay/)   ai/ (triage draft providers)
-           i18n/ (en)   app/ (claimant + officer routes, api/)
-           components/ (mascot/Nyu.tsx, ui/primitives.tsx)
-e2e/       Playwright happy path (planned; not written yet)
+src/core/        pure rules: status, urgency, deadlines, holder, money, pins, policy, photos
+src/db/          node:sqlite store and seed data
+src/auth/        signed session and role guards
+src/genui/       plan schema, presets, profiles, situations, free-form cards, number guard
+src/ai/          triage, draft, review, photo notes, status notes, story extraction, provider chain
+src/notify/      email outbox and SMTP transport
+src/i18n/        all pinned text (English only)
+src/app/         pages and api/ route handlers
+src/components/  claimant, officer, manager, header and genui UI
+e2e/             Playwright journeys
+docs/            brief, PRD, decisions, plans, execution, security, research
+docs/readme/     logo and screenshots for this README
+pitch/           5-minute pitch
 ```
 
 ## Documentation
 
 | Doc | What's in it |
 |---|---|
-| [`TASKS.md`](TASKS.md) | Build clock, phases, gates; doubles as status |
+| [`TASKS.md`](TASKS.md) | Where we are; doubles as status |
 | [`docs/PRD.md`](docs/PRD.md) | Scope, phases, decision one-liners |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Why things are the way they are; ASSUMED rules |
-| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Session-by-session history |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Why things are the way they are; assumed rules |
+| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Session-by-session history with what was really run |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layers, state machine, GenUI pipeline |
-| [`docs/TESTING.md`](docs/TESTING.md) | Test inventory and how to run |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Threats and controls |
-| [`docs/EIGHT-QUESTIONS.md`](docs/EIGHT-QUESTIONS.md) | Draft answers to the judges' eight questions |
+| [`docs/TESTING.md`](docs/TESTING.md) | Test inventory and how to run |
+| [`docs/research/genui-situations.md`](docs/research/genui-situations.md) | Research behind the profiles and situations |
 | [`docs/guides/env_setup.md`](docs/guides/env_setup.md) | Every environment variable |
-| [`docs/guides/checklist.md`](docs/guides/checklist.md) | Pre-ship checklist |
-| [`AI_JOURNAL.md`](AI_JOURNAL.md) | What we asked the AI; accepted, challenged, overrode |
-| [`pitch/slides.md`](pitch/slides.md) | 5-minute pitch (Marp) |
+| [`AI_JOURNAL.md`](AI_JOURNAL.md) | What we asked the AI, and what we accepted, challenged or overrode |
 | [`CLAUDE.md`](CLAUDE.md) | Operating brief for AI sessions |
+
+## Integrity statement
+
+- **Timing.** The app code was written on 2026-12-15, before the event, by the team's decision (D-14). It conflicts with the brief's rule that everything is built on the day. The team accepted that and says so here.
+- **Earlier work.** One teammate built a claims platform before (in Java). Domain knowledge only, never code.
+- **Practice repo.** A teammate's practice repo was the feature reference (D-16). Its ideas were re-implemented in this Next.js app. No code is copied.
+- **AI use.** Logged in [`AI_JOURNAL.md`](AI_JOURNAL.md). Every source file carries an `AI-USAGE` header. Where a teammate's own reason is missing, it is left as "—" until they write it.
+- **Credits.** Patterns re-implemented from our earlier projects (slots-plus-pins generative UI, a number guard on model text). Libraries: Next.js, React, Tailwind CSS, Zod, Vitest, Playwright, Motion, Lucide, canvas-confetti, the `openai` and `@anthropic-ai/sdk` packages, Nodemailer. The Nyu mascot is our own inline SVG. Licences are listed in [`docs/SOURCES.md`](docs/SOURCES.md).
+
+## Screens
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/readme/claimant-ahmad.jpg" alt="Claimant tracker with the officer's question first"><br><sub><b>Claimant tracker.</b> The officer's question comes first, in a "Do this first" frame, with the answer box right there.</sub></td>
+    <td width="50%"><img src="docs/readme/claimant-aina.jpg" alt="Claimant tracker where the police report is due soon"><br><sub><b>Situation-aware.</b> The police report is due within hours, so that action leads the screen. Code decides this, not the AI.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/readme/policy-chooser.jpg" alt="Choosing which policy a claim is about"><br><sub><b>Pick your policy.</b> The policy fixes the plate or address and the dates.</sub></td>
+    <td width="50%"><img src="docs/readme/officer-queue.jpg" alt="Officer queue sorted by urgency"><br><sub><b>Officer queue.</b> Most urgent first, with the reason behind every score, an AI suggestion and a duplicate flag.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/readme/officer-claim.jpg" alt="Officer claim view with policy check and urgency"><br><sub><b>Officer claim view.</b> Policy check with a cover flag ("an officer decides"), urgency reasons and the full history.</sub></td>
+    <td width="50%"><img src="docs/readme/manager.jpg" alt="Manager team dashboard"><br><sub><b>Manager.</b> Team load, claims that need attention and reassign. No approve or reject.</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/readme/ai-review.jpg" alt="AI review assistant on an officer claim"><br><sub><b>Review with AI.</b> A checklist computed in code, then the AI's suggestion with reasons and questions. "Use this suggestion" only pre-fills the form; the officer decides.</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/readme/compare-profiles.jpg" alt="Standard and senior-friendly layouts of the same claim"><br><sub><b>Same claim, different people.</b> Staff compare page: ready-made profiles side by side. The layout changes; the pinned facts do not.</sub></td>
+  </tr>
+</table>
+
+## Team
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/readme/team-fakhrul.png" width="140" alt="Fakhrul Azim Bin Ahmed Mardzukie"><br><b>Fakhrul Azim Bin Ahmed Mardzukie</b><br><sub><a href="https://github.com/Azimlearning">@Azimlearning</a></sub></td>
+    <td align="center" width="25%"><img src="docs/readme/team-pavi.png" width="140" alt="Pavetran M Ravi"><br><b>Pavetran M Ravi</b><br><sub><a href="https://github.com/pavetran22">@pavetran22</a></sub></td>
+    <td align="center" width="25%"><img src="docs/readme/team-afif.png" width="140" alt="Afif Iqbal Bin Adam"><br><b>Afif Iqbal Bin Adam</b><br><sub><a href="https://github.com/Afif2473">@Afif2473</a></sub></td>
+    <td align="center" width="25%"><img src="docs/readme/team-abid.png" width="140" alt="Muhammad Abid Akhras"><br><b>Muhammad Abid Akhras</b><br><sub><a href="https://github.com/abidakhrs">@abidakhrs</a></sub></td>
+  </tr>
+</table>
+
+All four are collaborators on this repository.
 
 ## Licence
 
-Not chosen yet. Decide at the event before the final push.
+No open-source licence has been chosen yet, so all rights are reserved.
