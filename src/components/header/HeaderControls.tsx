@@ -7,8 +7,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { LogOut } from "lucide-react";
+import { LogOut, Moon, Sun } from "lucide-react";
 import { Button } from "../ui/primitives";
+import { THEME_COOKIE, THEME_MAX_AGE } from "./theme";
 
 // Client bits of the header: sign out, and the small dev toggle for the GenUI mode (preset | replay | live | rogue).
 
@@ -27,6 +28,28 @@ export function SignOutButton() {
     <Button variant="secondary" className="px-3 py-1.5 text-sm" onClick={signOut} disabled={busy}>
       <LogOut aria-hidden size={16} /> Sign out
     </Button>
+  );
+}
+
+/** Sun/moon switch. Flips the class on <html> at once and remembers the choice in a cookie (1 year). */
+export function ThemeToggle({ initialDark }: { initialDark: boolean }) {
+  const [dark, setDark] = useState(initialDark);
+  function toggle() {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    document.cookie = `${THEME_COOKIE}=${next ? "dark" : "light"}; Path=/; Max-Age=${THEME_MAX_AGE}; SameSite=Lax`;
+  }
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={dark}
+      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+      className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-card text-ink hover:bg-sand/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea"
+    >
+      {dark ? <Sun aria-hidden size={18} /> : <Moon aria-hidden size={18} />}
+    </button>
   );
 }
 

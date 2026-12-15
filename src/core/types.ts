@@ -78,4 +78,6 @@ export interface HistoryRow {
   toStatus: Status;
   reason: string | null;
   at: string;
+  /** "status" (default) is a state change; "reassign" is a manager moving the claim to another officer. */
+  kind?: "status" | "reassign";
 }

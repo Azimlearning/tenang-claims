@@ -27,9 +27,9 @@ export async function requireRole(role: Role): Promise<User> {
   return u;
 }
 
-/** Pure check, unit-testable: officers see every claim; a claimant sees only their own. */
+/** Pure check, unit-testable: officers and managers see every claim; a claimant sees only their own. */
 export function canRead(user: Pick<User, "id" | "role">, claim: Pick<Claim, "claimantId">): boolean {
-  return user.role === "officer" || claim.claimantId === user.id;
+  return user.role === "officer" || user.role === "manager" || claim.claimantId === user.id;
 }
 
 export function requireOwnerOrOfficer(user: User, claim: Claim | null): Claim {

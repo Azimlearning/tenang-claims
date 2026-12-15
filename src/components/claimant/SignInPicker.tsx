@@ -15,7 +15,7 @@ import { Badge, cx } from "../ui/primitives";
 export interface PickerUser {
   id: string;
   name: string;
-  role: "claimant" | "officer";
+  role: "claimant" | "officer" | "manager";
   chips: string[];
 }
 
@@ -33,13 +33,14 @@ export default function SignInPicker({ users }: { users: PickerUser[] }) {
       setError("Could not sign in. Please try again.");
       return;
     }
-    router.push(u.role === "officer" ? "/officer" : "/claims");
+    router.push(u.role === "officer" ? "/officer" : u.role === "manager" ? "/manager" : "/claims");
     router.refresh();
   }
 
   const groups: { title: string; role: PickerUser["role"] }[] = [
     { title: "Drivers reporting an accident", role: "claimant" },
     { title: "Claims officers", role: "officer" },
+    { title: "Team manager", role: "manager" },
   ];
 
   return (
@@ -74,7 +75,9 @@ export default function SignInPicker({ users }: { users: PickerUser[] }) {
                         {u.chips.length > 0 ? u.chips.map((c) => <Badge key={c} tone="sea">{c}</Badge>) : <Badge>No special needs set</Badge>}
                       </span>
                     ) : (
-                      <span className="text-sm text-muted">Dense queue, urgency score, AI hint. No adaptive screens.</span>
+                      <span className="text-sm text-muted">
+                        {u.role === "manager" ? "Team workload, escalations, reassign claims. Cannot approve or reject." : "Dense queue, urgency score, AI hint. No adaptive screens."}
+                      </span>
                     )}
                     <span className="text-sm text-muted">{busy === u.id ? "Signing in…" : `Continue as ${u.name}`}</span>
                   </span>

@@ -4,16 +4,63 @@
  * Human review: — — (pending)
  */
 import type { Mood } from "../../genui/plan";
+import type { Needs } from "../../core/types";
 
-// What every catalog component gets besides its slots. Slots decide the content; context only decides how big Nyu is.
+// What every catalog component gets besides its slots. Slots decide the content; context decides how the
+// person's stated needs shape every card (size of Nyu, density, big text). Pure: safe on server and client.
 export interface RenderContext {
   /** Nyu: large and chatty (one-step users), small corner avatar (hurry users), or medium. */
   buddy: "large" | "medium" | "corner";
   /** Page-level mood (e.g. celebrate when approved) that wins over the plan's own mood. */
   moodOverride?: Mood;
+  /** Card density from the stated needs: roomy (one step), dense (hurry), regular. */
+  density?: "roomy" | "regular" | "dense";
+  /** Big text was asked for. */
+  large?: boolean;
 }
 
 export interface BlockProps {
   slots: Record<string, unknown>;
   ctx: RenderContext;
 }
+
+/** Nyu's size and the card density follow the stated needs: one-step → large and roomy, hurry → corner and dense. */
+export function contextFor(needs: Needs, moodOverride?: Mood): RenderContext {
+  return {
+    buddy: needs.oneStep ? "large" : needs.hurry ? "corner" : "medium",
+    moodOverride,
+    density: needs.oneStep ? "roomy" : needs.hurry ? "dense" : "regular",
+    large: needs.bigText,
+  };
+}
+
+const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(" ");
+
+/** The card frame for a catalog block. Roomy cards are big and soft; dense cards are tight like a dashboard. */
+export function shell(ctx: RenderContext, extra?: string): string {
+  const d = ctx.density ?? "regular";
+  return cx(
+    "bg-card",
+    d === "roomy" && "space-y-4 rounded-3xl border-2 border-line p-6 shadow-md sm:p-8",
+    d === "regular" && "space-y-3 rounded-2xl border border-line p-5 shadow-sm",
+    d === "dense" && "space-y-2 rounded-xl border border-line p-3",
+    extra,
+  );
+}
+
+/** Card heading size: very large for guided, small caps label for express. */
+export function headingClass(ctx: RenderContext): string {
+  const d = ctx.density ?? "regular";
+  if (d === "roomy") return "text-2xl font-bold sm:text-3xl";
+  if (d === "dense") return "text-xs font-bold uppercase tracking-wider text-muted";
+  return ctx.large ? "text-2xl font-semibold" : "text-lg font-semibold";
+}
+
+/** Screen-level accent per mood. Token colours only, so light and dark themes both work. */
+export const MOOD_STYLE: Record<Mood, { label: string; bar: string; tint: string; border: string; text: string }> = {
+  calm: { label: "Calm", bar: "bg-sea", tint: "bg-sea/5", border: "border-sea/40", text: "text-sea" },
+  thinking: { label: "Thinking", bar: "bg-amber", tint: "bg-amber/5", border: "border-amber/40", text: "text-amber" },
+  alert: { label: "Needs you", bar: "bg-coral", tint: "bg-coral/5", border: "border-coral/50", text: "text-coral" },
+  celebrate: { label: "Good news", bar: "bg-success", tint: "bg-success/10", border: "border-success/50", text: "text-success" },
+  sorry: { label: "Gentle", bar: "bg-muted", tint: "bg-muted/5", border: "border-muted/40", text: "text-muted" },
+};

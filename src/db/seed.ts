@@ -8,7 +8,7 @@ import type { IncidentKind, User } from "../core/types";
 import type { Status } from "../core/status";
 import { HOUR_MS } from "../core/clock";
 
-// 12 fictional claims across all statuses, 2 claimants, 2 officers (docs/BRIEF.md §5).
+// 12 fictional claims across all statuses, 2 claimants, 2 officers, 1 manager (docs/BRIEF.md §5).
 // History is created through changeStatus(), so even seed data obeys the transition table.
 
 export const SEED_USERS: User[] = [
@@ -17,6 +17,8 @@ export const SEED_USERS: User[] = [
   { id: "u-meiling", name: "Officer Mei Ling", role: "officer", needs: { bigText: false, oneStep: false, pictures: false, hurry: false } },
   // ASSUMED: the brief asks for 2 officers but names one; this second name is fictional and chosen at scaffold time.
   { id: "u-daniel", name: "Officer Daniel", role: "officer", needs: { bigText: false, oneStep: false, pictures: false, hurry: false } },
+  // ASSUMED: a fictional manager for the team view (D-24). Reads every claim and reassigns; never decides one.
+  { id: "u-farah", name: "Manager Farah", role: "manager", needs: { bigText: false, oneStep: false, pictures: false, hurry: false } },
 ];
 
 interface Spec {
@@ -100,8 +102,9 @@ const SPECS: Spec[] = [
     plate: "BKE 5005", police: true, estimateSen: 180000,
   },
   {
-    claimant: "u-aina", what: "hit_and_run", incidentHoursAgo: 8, location: "Jalan Universiti, Petaling Jaya",
+    claimant: "u-aina", what: "hit_and_run", incidentHoursAgo: 28, location: "Jalan Universiti, Petaling Jaya",
     description: "Hit from behind and the other car drove away. Tail light broken.",
+    // 28 h ago with no police report: the 24 h police deadline is overdue (shows on the manager escalation list).
     plate: "WXE 6006", police: false, estimateSen: 75000,
   },
   {

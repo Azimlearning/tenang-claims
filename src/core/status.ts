@@ -20,7 +20,8 @@ export const STATUS_LABEL: Record<Status, string> = {
 
 export const TERMINAL: readonly Status[] = ["approved", "rejected"];
 
-export type Role = "claimant" | "officer";
+// A manager oversees officers: reads every claim and reassigns, but never decides one (D-24, ASSUMED).
+export type Role = "claimant" | "officer" | "manager";
 
 /** Who may make a move: any officer, the claim's assignee, or the claimant who owns the claim. */
 export type Mover = "any_officer" | "assignee" | "owner";
@@ -73,6 +74,9 @@ export function checkTransition(claim: ClaimRef, to: Status, actor: Actor, reaso
       code: 409,
       message: `A claim cannot move from ${STATUS_LABEL[claim.status]} to ${STATUS_LABEL[to]}.`,
     };
+  }
+  if (actor.role === "manager") {
+    return { ok: false, code: 403, message: "Managers can reassign claims but cannot approve, reject or request info. Only the assigned officer decides." };
   }
   const allowed =
     (t.who === "any_officer" && actor.role === "officer") ||

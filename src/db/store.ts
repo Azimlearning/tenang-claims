@@ -6,7 +6,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { checkTransition, type Actor, type Status } from "../core/status";
+import { TERMINAL, checkTransition, type Actor, type Status } from "../core/status";
 import { scanKeywords, raiseFlags } from "../core/keywords";
 import { offsetClock, type Clock } from "../core/clock";
 import { DEFAULT_NEEDS, type AiHint, type Claim, type HistoryRow, type IncidentKind, type Needs, type User } from "../core/types";
@@ -17,7 +17,7 @@ import { seed } from "./seed";
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
-  id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('claimant','officer')),
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('claimant','officer','manager')),
   needs_json TEXT NOT NULL DEFAULT '{}'
 );
 CREATE TABLE IF NOT EXISTS claims (
@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS claims (
 );
 CREATE TABLE IF NOT EXISTS history (
   id INTEGER PRIMARY KEY AUTOINCREMENT, claim_id TEXT NOT NULL REFERENCES claims(id), actor_id TEXT NOT NULL,
-  from_status TEXT, to_status TEXT NOT NULL, reason TEXT, at TEXT NOT NULL
+  from_status TEXT, to_status TEXT NOT NULL, reason TEXT, at TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'status' CHECK (kind IN ('status','reassign'))
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
@@ -132,9 +133,16 @@ export class Store {
     return (this.db.prepare(`${Store.SELECT} WHERE c.claimant_id = ? ORDER BY c.created_at DESC`).all(claimantId) as Row[]).map((r) => this.toClaim(r));
   }
 
-  getHistory(claimId: string): HistoryRow[] {
+  /**
+   * Status history. Reassignments are staff-only notes, so they are left out unless `includeInternal` is true:
+   * claimant screens and pins call this without it and never see them.
+   */
+  getHistory(claimId: string, includeInternal = false): HistoryRow[] {
     const rows = this.db
-      .prepare("SELECT h.*, u.name AS actor_name FROM history h JOIN users u ON u.id = h.actor_id WHERE claim_id = ? ORDER BY h.id")
+      .prepare(
+        `SELECT h.*, u.name AS actor_name FROM history h JOIN users u ON u.id = h.actor_id
+         WHERE claim_id = ? ${includeInternal ? "" : "AND h.kind = 'status'"} ORDER BY h.id`,
+      )
       .all(claimId) as Row[];
     return rows.map((r) => ({
       id: Number(r.id),
@@ -145,6 +153,7 @@ export class Store {
       toStatus: r.to_status as Status,
       reason: (r.reason as string) ?? null,
       at: String(r.at),
+      kind: r.kind as HistoryRow["kind"],
     }));
   }
 
@@ -211,6 +220,37 @@ export class Store {
     });
   }
 
+  /**
+   * A manager moves an open claim to another officer. Writes assignee + updatedAt + a history row in ONE transaction.
+   * 403 not a manager, 400 missing reason / target not an officer / same officer, 404, 409 closed claim.
+   * Time comes from this store's clock (the demo fast-forward applies), never new Date().
+   */
+  reassign(claimId: string, toOfficerId: string, reason: string, actor: Actor):
+    | { ok: true; claim: Claim }
+    | { ok: false; code: 400 | 403 | 404 | 409; message: string } {
+    return this.tx(() => {
+      if (actor.role !== "manager") return { ok: false as const, code: 403 as const, message: "Only a manager can reassign a claim." };
+      const why = reason.trim();
+      if (!why) return { ok: false as const, code: 400 as const, message: "A reason is required to reassign a claim." };
+      const claim = this.getClaim(claimId);
+      if (!claim) return { ok: false as const, code: 404 as const, message: "Claim not found." };
+      const target = this.getUser(toOfficerId);
+      if (!target || target.role !== "officer") return { ok: false as const, code: 400 as const, message: "The new handler must be a claims officer." };
+      if (TERMINAL.includes(claim.status)) return { ok: false as const, code: 409 as const, message: "A closed claim cannot be reassigned." };
+      if (claim.assigneeId === target.id) return { ok: false as const, code: 400 as const, message: `${target.name} already handles this claim.` };
+      const ts = this.clock().now().toISOString();
+      // updated_at is NOT touched: it means "last status change" and drives the claimant's waiting clock (urgency).
+      this.db.prepare("UPDATE claims SET assignee_id = ? WHERE id = ?").run(target.id, claimId);
+      const note = claim.assigneeName
+        ? `Reassigned from ${claim.assigneeName} to ${target.name}. Reason: ${why}`
+        : `Assigned to ${target.name}. Reason: ${why}`;
+      this.db
+        .prepare("INSERT INTO history (claim_id, actor_id, from_status, to_status, reason, at, kind) VALUES (?, ?, ?, ?, ?, ?, 'reassign')")
+        .run(claimId, actor.id, claim.status, claim.status, note, ts);
+      return { ok: true as const, claim: this.getClaim(claimId)! };
+    });
+  }
+
   setAiHint(claimId: string, hint: AiHint): void {
     this.db.prepare("UPDATE claims SET ai_hint_json = ? WHERE id = ?").run(JSON.stringify(hint), claimId);
   }
@@ -237,8 +277,9 @@ const g = globalThis as unknown as { __tenangStore?: Store };
 
 export function getStore(): Store {
   if (!g.__tenangStore) {
-    // ASSUMED (A-05): default DB path.
-    const s = new Store(process.env.TENANG_DB_PATH || "./data/tenang.db");
+    // ASSUMED (A-05): default DB path. v2 because the manager role changed the users CHECK constraint
+    // and added history.kind; older files keep the old schema (no migration, the demo seeds fresh).
+    const s = new Store(process.env.TENANG_DB_PATH || "./data/tenang-v2.db");
     if (s.isEmpty()) seed(s, new Date());
     g.__tenangStore = s;
   }

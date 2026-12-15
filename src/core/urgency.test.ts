@@ -61,3 +61,26 @@ describe("combined", () => {
     expect(r.reasons.map((x) => x.points)).toEqual([50, 20, 30, 15]);
   });
 });
+
+describe("urgencyBand", () => {
+  it("maps scores to bands at the thresholds", async () => {
+    const { urgencyBand } = await import("./urgency");
+    expect(urgencyBand(0)).toBe("low");
+    expect(urgencyBand(19)).toBe("low");
+    expect(urgencyBand(20)).toBe("medium");
+    expect(urgencyBand(49)).toBe("medium");
+    expect(urgencyBand(50)).toBe("high");
+  });
+});
+
+describe("claimUrgency", () => {
+  it("matches urgencyScore on the same claim fields and adds the band", async () => {
+    const { claimUrgency } = await import("./urgency");
+    const claim = { status: "submitted" as const, injured: true, drivable: false, policeReportFiled: true, incidentAt: ago(10).toISOString(), updatedAt: ago(3).toISOString() };
+    const direct = urgencyScore({ ...base, ...claim, incidentAt: ago(10), lastChangeAt: ago(3) }, NOW);
+    const r = claimUrgency(claim, NOW);
+    expect(r.score).toBe(direct.score);
+    expect(r.reasons).toEqual(direct.reasons);
+    expect(r.band).toBe("high");
+  });
+});

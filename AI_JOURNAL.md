@@ -82,3 +82,24 @@ AI gave: recommended the secret hook and an AI-USAGE header hook
 Decision: OVERRODE (team): AI-USAGE header hook declined. Secret hook kept (D-18). The i18n parity test that was also chosen is dropped with English only (D-21).
 Why (in our words): —
 Commit: —
+
+## J-11 · — · P1
+Asked: add a manager role: team dashboard, reassign claims, escalation list; no approve/reject *(paraphrase)*
+AI gave: `manager` role, `/manager` page, `store.reassign` with reason, `POST /api/manager/reassign`, seed user Manager Farah (D-24)
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-12 · — · P1
+Asked: light theme toggle (default light); show urgency to the claimant too, including the AI's suggestion *(paraphrase)*
+AI gave: cookie-based theme toggle (D-25); `UrgencyCard` and `UrgencyPreview` using one shared priority band (D-23)
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-13 · — · P1
+Asked: make the generative UI more expressive, the demo's wow factor *(paraphrase)*
+AI gave: groundwork only so far: `src/genui/explain.ts`, lock badges on pinned values, card density per stated need
+Decision: —
+Why (in our words): —
+Commit: —

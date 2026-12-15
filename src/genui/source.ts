@@ -4,8 +4,9 @@
  * Human review: — — (pending)
  */
 import { PRESETS } from "./presets";
-import { personaKey, resolvePlan, type ResolvedPlan, type Screen, type ScreenPins } from "./plan";
-import { livePlan } from "./live";
+import { personaKey, resolvePlan, type PersonaKey, type ResolvedPlan, type Screen, type ScreenPins } from "./plan";
+import { livePlanWithSource } from "./live";
+import { auditCandidate, type PlanAudit } from "./explain";
 import rogue from "./replay/rogue.json";
 import type { Needs } from "../core/types";
 
@@ -30,6 +31,20 @@ async function loadReplay(screen: Screen, persona: string): Promise<unknown | nu
   }
 }
 
+/** What the UI shows about a plan: the resolved plan plus where it came from and what the guard saw. */
+export interface PlanView extends ResolvedPlan {
+  mode: GenuiMode;
+  persona: PersonaKey;
+  /** Human label for the source badge, e.g. "Live AI (Claude Haiku)", "Preset", "Rogue test". */
+  sourceLabel: string;
+  /** Read-only audit of the candidate (empty for presets). Display only: resolvePlan already decided. */
+  audit: PlanAudit;
+}
+
+function liveModelName(provider: "openrouter" | "anthropic"): string {
+  return provider === "anthropic" ? process.env.ANTHROPIC_MODEL || "Claude Haiku" : process.env.OPENROUTER_MODEL || "Nemotron via OpenRouter";
+}
+
 export async function getPlan(args: {
   screen: Screen;
   needs: Needs;
@@ -37,11 +52,12 @@ export async function getPlan(args: {
   mode: GenuiMode;
   /** Untrusted claimant text; only ever passed to the model inside a delimited data block. */
   description?: string;
-}): Promise<ResolvedPlan & { mode: GenuiMode }> {
+}): Promise<PlanView> {
   const persona = personaKey(args.needs);
   const preset = PRESETS[args.screen][persona];
   let candidate: unknown = null;
   let source: "ai" | "replay" | "preset" = "preset";
+  let model: string | null = null;
 
   if (args.mode === "rogue") {
     candidate = rogue;
@@ -50,11 +66,21 @@ export async function getPlan(args: {
     candidate = await loadReplay(args.screen, persona);
     source = "replay";
   } else if (args.mode === "live") {
-    candidate = await livePlan({ screen: args.screen, persona, needs: args.needs, pins: args.pins, description: args.description });
+    const res = await livePlanWithSource({ screen: args.screen, persona, needs: args.needs, pins: args.pins, description: args.description });
+    candidate = res?.plan ?? null;
+    model = res ? liveModelName(res.source) : null;
     source = "ai";
   }
 
   const resolved = resolvePlan(candidate, source, preset, args.pins, args.needs);
   if (resolved.fallbackReason) console.warn(`[genui] ${args.mode} → preset: ${resolved.fallbackReason}`);
-  return { ...resolved, mode: args.mode };
+  const sourceLabel =
+    args.mode === "rogue"
+      ? "Rogue AI test"
+      : resolved.source === "ai"
+        ? `Live AI${model ? ` (${model})` : ""}`
+        : resolved.source === "replay"
+          ? "Recorded AI"
+          : resolved.badge;
+  return { ...resolved, mode: args.mode, persona, sourceLabel, audit: auditCandidate(candidate, args.pins) };
 }

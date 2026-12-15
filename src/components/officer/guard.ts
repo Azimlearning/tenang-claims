@@ -11,6 +11,7 @@ import type { User } from "../../core/types";
 
 export async function requireOfficerPage(): Promise<User> {
   const u = await currentUser();
+  if (u?.role === "manager") redirect("/manager"); // a manager has their own home
   if (!u || u.role !== "officer") redirect("/");
   return u;
 }

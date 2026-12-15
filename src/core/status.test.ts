@@ -94,3 +94,20 @@ describe("availableMoves", () => {
     expect(availableMoves(claimIn("in_review"), officer).map((t) => t.to).sort()).toEqual(["approved", "info_requested", "rejected"]);
   });
 });
+
+describe("manager role", () => {
+  const manager = { id: "u-farah", role: "manager" as const };
+
+  it.each(ALLOWED)("refuses a manager for %s -> %s with 403", (from, to) => {
+    const r = checkTransition(claimIn(from), to, manager, "because");
+    expect(r).toMatchObject({ ok: false, code: 403 });
+  });
+
+  it("still returns 409 for an impossible jump, whoever asks", () => {
+    expect(checkTransition(claimIn("submitted"), "approved", manager, "x")).toMatchObject({ ok: false, code: 409 });
+  });
+
+  it("offers a manager no moves in any status", () => {
+    for (const s of STATUSES) expect(availableMoves(claimIn(s), manager)).toEqual([]);
+  });
+});

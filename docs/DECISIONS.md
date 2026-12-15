@@ -116,6 +116,24 @@ Status: written 2026-12-15 before the event, amended the same day after the team
 - **Why:** The team's decision on 2026-12-15 (C5), to save setup time. See AI_JOURNAL J-08.
 - **Trade-offs / rejected:** shadcn/ui (MIT, accessible primitives, but setup and install steps cost time). We now own a smaller set of components, so accessibility checks are manual (`docs/TESTING.md`).
 
+### D-23 · One priority band for claimant, officer and manager
+
+- **Decision:** `urgencyBand(score)` and `claimUrgency(claim, now)` in `src/core/urgency.ts` are the only source of the High / Medium / Low priority. The claimant tracker (`UrgencyCard`), the report-form preview (`UrgencyPreview`), the officer queue and the manager dashboard all use it. The claimant also sees the AI's suggested priority and summary in a separate box labelled as a suggestion. It is hidden when `needsReview` is true or `numberGuard` fails.
+- **Why:** User request 2026-12-15: "urgency classification works on the user and the officer as well", with the AI suggestion shown too. One function means the screens can never disagree.
+- **Trade-offs / rejected:** Showing the AI priority as the official one (rejected: the AI never decides facts). Thresholds are ASSUMED (A-11).
+
+### D-24 · Manager role: oversee and reassign, never decide
+
+- **Decision:** A third role, `manager` (seed user Manager Farah, fictional). `/manager` shows team workload per officer, counts by priority band, and an escalation list (high priority and unassigned, waiting over 3 days, or a deadline overdue). A manager can read every claim and reassign it to another officer with a required reason (`store.reassign`, one transaction, internal history row). `checkTransition` refuses every status move by a manager (403). Reassigning does not touch `updatedAt`, so the waiting clock keeps running. The default DB file moved to `./data/tenang-v2.db` because the old file's role CHECK has no `manager`.
+- **Why:** User request 2026-12-15. Only the assigned officer decides a claim; the manager oversees.
+- **Trade-offs / rejected:** Manager can approve/reject (rejected by the user). The manager cannot use the demo clock panel or `/api/stats` yet.
+
+### D-25 · Light/dark theme toggle, default light
+
+- **Decision:** A sun/moon toggle in the header. The choice is stored in the `tenang_theme` cookie (1 year). `layout.tsx` reads it on the server and sets `class="dark"` on `<html>`, so there is no flash. Tailwind's `dark:` variant follows the class. Light is the default.
+- **Why:** User request 2026-12-15. Light reads better on a projector.
+- **Trade-offs / rejected:** Following the OS setting (the old behaviour; rejected as the default).
+
 ---
 
 ## Working assumptions (`ASSUMED:`)
@@ -143,6 +161,7 @@ These are illustrative demo rules, not insurer or actuarial rules. Mark them `//
 | A-08 | Team names, P1–P4 assignment, build start time | Fill the `<<…>>` blanks in TASKS.md |
 | ~~A-09~~ | ~~Rules allow bringing pre-written planning docs (no code) if disclosed~~ | **Superseded 2026-12-15 by C1** (D-14 amended): the team builds the real app before the event and brings it. The organisers' view is still unconfirmed; ask at the event and record the answer in TASKS.md |
 | A-10 | `docs/research.md` source is not in this folder; its statistics are unverified | At the event: copy `reports/Hackathon insurance problem insights.md`; verify any statistic before it goes on a slide (brief §11) |
+| A-11 | Priority bands: High ≥ 50 points, Medium 20–49, Low < 20 (injury alone is High); "stuck" means waiting over 3 days | Confirm with the team before the demo; change `BAND_THRESHOLDS` in `src/core/urgency.ts` |
 
 ---
 

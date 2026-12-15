@@ -209,6 +209,9 @@ Canonical one-line list. Load-bearing entries are expanded as ADRs in [DECISIONS
 | D-20 | `cacheComponents` off (create-next-app default overridden); no `"use cache"` | Allows the `runtime` export the A-06 spike needs; no Suspense around every cookie or DB read (C4) |
 | D-21 | English only; Bahasa Malaysia dropped: no `ms.ts`, no language toggle | Team decision C2; override of brief §2 and §6 (AI_JOURNAL J-04) |
 | D-22 | shadcn/ui dropped for plain Tailwind primitives (`src/components/ui/primitives.tsx`) | Saves setup time (C5) |
+| D-23 | One priority band (High/Medium/Low) from `src/core/urgency.ts` for claimant, officer and manager; claimant also sees the labelled AI suggestion | User request 2026-12-15 |
+| D-24 | Manager role: team dashboard, escalation list, reassign with reason; never approves or rejects | User request 2026-12-15 |
+| D-25 | Light/dark toggle, default light, remembered in a cookie | User request 2026-12-15 |
 
 ---
 
@@ -228,6 +231,7 @@ Unresolved. Anything marked `ASSUMED:` is a working assumption, not a confirmed 
 | A-08 | `ASSUMED:` Team names, P1–P4 assignment and build start time — not given yet |
 | ~~A-09~~ | **Superseded 2026-12-15 (C1):** the team builds the real app before the event and brings it (D-14 amended). The organisers' view is still unconfirmed |
 | A-10 | `ASSUMED:` `docs/research.md` source (`reports/Hackathon insurance problem insights.md`) is not in this folder — copy at event; its statistics are unverified |
+| A-11 | `ASSUMED:` Priority band thresholds (High ≥ 50, Medium 20–49, Low < 20) and the 3-day "stuck" threshold |
 
 Also open: data-model fields marked `ASSUMED:` in §3.2 (settle in P1). The second officer is seeded as Officer Daniel.
 

@@ -33,6 +33,14 @@ describe("canRead", () => {
   });
 });
 
+describe("manager reads", () => {
+  const farah = user("u-farah", "manager");
+  it("a manager can read any claim but is not an officer", () => {
+    expect(canRead(farah, claim)).toBe(true);
+    expect(requireOwnerOrOfficer(farah, claim)).toBe(claim);
+  });
+});
+
 describe("requireOwnerOrOfficer", () => {
   it("lets the owner and any officer through", () => {
     expect(requireOwnerOrOfficer(ahmad, claim)).toBe(claim);

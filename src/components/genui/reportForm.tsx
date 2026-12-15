@@ -10,6 +10,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { parseRinggitToSen } from "../../core/money";
 import type { FieldId } from "../../genui/plan";
 import { fromLocalInput } from "../claimant/format";
+import UrgencyPreview from "../claimant/UrgencyPreview";
 import { FIELD_META } from "./fieldMeta";
 
 // One shared form state for whichever form block the plan chose (StepCard wizard or CompactForm). Submits to POST /api/claims.
@@ -107,5 +108,5 @@ export function ReportFormProvider({ defaultWhen, children }: { defaultWhen: str
   );
 
   const api = useMemo(() => ({ values, set, errors, validate, submit, submitting, serverError }), [values, set, errors, validate, submit, submitting, serverError]);
-  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={api}>{children}<UrgencyPreview injured={values.injured} drivable={values.drivable} police={values.police} when={values.when} /></Ctx.Provider>;
 }

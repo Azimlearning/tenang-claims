@@ -13,6 +13,7 @@ const NOW = new Date("2026-12-15T04:00:00Z");
 const MEI = { id: "u-meiling", role: "officer" as const };
 const DANIEL = { id: "u-daniel", role: "officer" as const };
 const AINA = { id: "u-aina", role: "claimant" as const };
+const FARAH = { id: "u-farah", role: "manager" as const };
 
 let store: Store;
 beforeEach(() => {
@@ -24,9 +25,9 @@ afterEach(() => vi.restoreAllMocks());
 const historyCount = (id: string) => store.getHistory(id).length;
 
 describe("seed", () => {
-  it("loads 12 claims and 4 users", () => {
+  it("loads 12 claims and 5 users", () => {
     expect(store.listClaims()).toHaveLength(12);
-    expect(store.listUsers()).toHaveLength(4);
+    expect(store.listUsers()).toHaveLength(5);
     expect(store.listUsers().map((u) => u.id).sort()).toEqual(SEED_USERS.map((u) => u.id).sort());
   });
   it("covers every status", () => {
@@ -166,5 +167,56 @@ describe("small repository helpers", () => {
   it("listClaimsFor returns only that claimant's claims", () => {
     expect(store.listClaimsFor("u-ahmad").every((c) => c.claimantId === "u-ahmad")).toBe(true);
     expect(store.listClaimsFor("u-ahmad").length + store.listClaimsFor("u-aina").length).toBe(12);
+  });
+});
+
+describe("reassign (manager only)", () => {
+  const LATER = new Date(NOW.getTime() + 5 * HOUR_MS);
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(LATER); // store.clock() = system time + offset, so reassign() stamps LATER
+  });
+  afterEach(() => vi.useRealTimers());
+  // TN-1005 is In Review, handled by Mei Ling. TN-1001 is Submitted and unassigned. TN-1007 is Approved.
+  it("moves the claim, keeps updatedAt (waiting clock), and writes ONE internal history row in one transaction", () => {
+    const before = historyCount("TN-1005");
+    const r = store.reassign("TN-1005", "u-daniel", "Mei Ling is out this week", FARAH);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.claim.assigneeId).toBe("u-daniel");
+    expect(r.claim.status).toBe("in_review");
+    expect(r.claim.updatedAt).not.toBe(LATER.toISOString());
+    const all = store.getHistory("TN-1005", true);
+    expect(all).toHaveLength(before + 1);
+    expect(all.at(-1)).toMatchObject({ kind: "reassign", actorId: "u-farah", fromStatus: "in_review", toStatus: "in_review" });
+    expect(all.at(-1)!.reason).toBe("Reassigned from Officer Mei Ling to Officer Daniel. Reason: Mei Ling is out this week");
+    // Claimant-facing history never includes it.
+    expect(store.getHistory("TN-1005")).toHaveLength(before);
+  });
+  it("can assign an unassigned open claim", () => {
+    const r = store.reassign("TN-1001", "u-meiling", "High urgency, nobody has it", FARAH);
+    expect(r).toMatchObject({ ok: true });
+    expect(store.getHistory("TN-1001", true).at(-1)!.reason).toBe("Assigned to Officer Mei Ling. Reason: High urgency, nobody has it");
+  });
+  it("refuses with the right code and leaves no trace", () => {
+    const n = store.getHistory("TN-1005", true).length;
+    expect(store.reassign("TN-1005", "u-daniel", "x", MEI)).toMatchObject({ ok: false, code: 403 });
+    expect(store.reassign("TN-1005", "u-daniel", "   ", FARAH)).toMatchObject({ ok: false, code: 400 });
+    expect(store.reassign("TN-1005", "u-aina", "x", FARAH)).toMatchObject({ ok: false, code: 400 });
+    expect(store.reassign("TN-1005", "u-nobody", "x", FARAH)).toMatchObject({ ok: false, code: 400 });
+    expect(store.reassign("TN-1005", "u-meiling", "x", FARAH)).toMatchObject({ ok: false, code: 400 });
+    expect(store.reassign("TN-1007", "u-daniel", "x", FARAH)).toMatchObject({ ok: false, code: 409 });
+    expect(store.reassign("TN-9999", "u-daniel", "x", FARAH)).toMatchObject({ ok: false, code: 404 });
+    expect(store.getHistory("TN-1005", true)).toHaveLength(n);
+    expect(store.getClaim("TN-1005")!.assigneeId).toBe("u-meiling");
+  });
+  it("a manager cannot move a claim's status", () => {
+    expect(store.changeStatus("TN-1001", "in_review", FARAH, null, NOW)).toMatchObject({ ok: false, code: 403 });
+  });
+  it("the seed gives the manager something to escalate", () => {
+    const now = NOW.getTime();
+    const open = store.listClaims().filter((c) => c.status === "submitted" || c.status === "in_review");
+    expect(open.some((c) => !c.assigneeId && c.injured)).toBe(true);
+    expect(open.some((c) => now - new Date(c.updatedAt).getTime() > 3 * 24 * HOUR_MS)).toBe(true);
   });
 });

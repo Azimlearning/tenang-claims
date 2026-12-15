@@ -13,7 +13,8 @@ import { INCIDENT_LABEL } from "@/core/types";
 import { t } from "@/i18n/en";
 import { Badge, Card, STATUS_TONE, cx } from "@/components/ui/primitives";
 import { ClaimActions, type MoveView } from "@/components/officer/ClaimActions";
-import { requireOfficerPage } from "@/components/officer/guard";
+import { ReassignForm } from "@/components/manager/ReassignForm";
+import { requireStaffPage } from "@/components/manager/guard";
 import { buildRow } from "@/components/officer/queue";
 import { fmtAgo, fmtWhen } from "@/components/officer/format";
 
@@ -30,14 +31,16 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 }
 
 export default async function OfficerClaimPage({ params }: PageProps<"/officer/claim/[id]">) {
-  const me = await requireOfficerPage();
+  const me = await requireStaffPage(); // an officer, or a manager (read-only plus reassign)
+  const isManager = me.role === "manager";
   const { id } = await params;
   const store = getStore();
   const claim = store.getClaim(id);
   if (!claim) notFound();
 
   const now = store.clock().now();
-  const history = store.getHistory(claim.id);
+  const history = store.getHistory(claim.id); // status moves only: what pins and claimants see
+  const timeline = store.getHistory(claim.id, true); // plus staff-only reassignment notes
   const pins = buildPins(claim, history, now);
   const row = buildRow(claim, now);
   const hint = claim.aiHint;
@@ -54,8 +57,8 @@ export default async function OfficerClaimPage({ params }: PageProps<"/officer/c
   return (
     <>
       <div className="w-full space-y-5">
-        <Link href="/officer" className="text-sm text-sea hover:underline">
-          ← Back to queue
+        <Link href={isManager ? "/manager" : "/officer"} className="text-sm text-sea hover:underline">
+          ← Back to {isManager ? "team" : "queue"}
         </Link>
         <div className="mt-2 mb-4 flex flex-wrap items-center gap-3">
           <h1 className="font-mono text-2xl font-semibold">{claim.id}</h1>
@@ -116,11 +119,11 @@ export default async function OfficerClaimPage({ params }: PageProps<"/officer/c
             <Card>
               <h2 className="mb-3 text-base font-semibold">History</h2>
               <ol className="space-y-3 border-l-2 border-line pl-4 text-sm">
-                {history.map((h) => (
+                {timeline.map((h) => (
                   <li key={h.id} className="relative">
                     <span className="absolute -left-[1.4rem] top-1.5 h-2.5 w-2.5 rounded-full bg-sea" aria-hidden="true" />
                     <p>
-                      <span className="font-semibold">{h.fromStatus ? `${STATUS_LABEL[h.fromStatus]} → ${STATUS_LABEL[h.toStatus]}` : STATUS_LABEL[h.toStatus]}</span>{" "}
+                      <span className="font-semibold">{h.kind === "reassign" ? "Reassigned" : h.fromStatus ? `${STATUS_LABEL[h.fromStatus]} → ${STATUS_LABEL[h.toStatus]}` : STATUS_LABEL[h.toStatus]}</span>{" "}
                       <span className="text-muted">
                         · {h.actorName} · {fmtWhen(h.at)}
                       </span>
@@ -135,7 +138,22 @@ export default async function OfficerClaimPage({ params }: PageProps<"/officer/c
           <div className="space-y-4">
             <Card>
               <h2 className="mb-3 text-base font-semibold">Actions</h2>
-              {moves.length > 0 ? (
+              {isManager ? (
+                <div className="space-y-3">
+                  <p className="text-sm text-muted">
+                    You can read this claim and hand it to another officer. Only {claim.assigneeName ?? "the assigned officer"} can request info, approve or reject it.
+                  </p>
+                  {row.closed ? (
+                    <p className="text-sm text-muted">This claim is closed, so it cannot be reassigned.</p>
+                  ) : (
+                    <ReassignForm
+                      claimId={claim.id}
+                      currentAssigneeId={claim.assigneeId}
+                      officers={store.listUsers().filter((u) => u.role === "officer").map((u) => ({ id: u.id, name: u.name }))}
+                    />
+                  )}
+                </div>
+              ) : moves.length > 0 ? (
                 <ClaimActions claimId={claim.id} moves={moves} />
               ) : (
                 <p className="text-sm text-muted">

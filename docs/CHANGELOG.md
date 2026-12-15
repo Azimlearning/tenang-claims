@@ -14,6 +14,20 @@ Entry format:
 
 ---
 
+### 2026-12-15 — Manager role, theme toggle, claimant priority, GenUI groundwork
+
+- **Changed:**
+  - Manager role: `src/core/status.ts`, `src/core/types.ts`, `src/auth/guard.ts`, `src/db/{store,seed}.ts`, `src/app/manager/page.tsx`, `src/app/api/manager/reassign/route.ts`, `src/components/manager/*`, `src/components/header/Header.tsx`, `src/components/claimant/SignInPicker.tsx`, `src/app/officer/claim/[id]/page.tsx` (read-only for managers, with the reassign form), `src/components/officer/guard.ts`.
+  - Theme: `src/app/globals.css` (class-based dark), `src/app/layout.tsx`, `src/components/header/{HeaderControls,ThemeToggleServer,theme}`.
+  - Priority: `src/core/urgency.ts` (`urgencyBand`, `claimUrgency`), `src/components/claimant/{UrgencyCard,UrgencyPreview,bandTone}`, inserted in `src/app/claim/[id]/page.tsx` and `src/components/genui/reportForm.tsx`.
+  - GenUI groundwork (the lane stopped early on a login error): `src/genui/explain.ts` (plain-English "why this layout", pinned-fact list, read-only audit of what a candidate plan tried), `src/genui/source.ts` (`PlanView` with source label and audit), `src/components/genui/{PinLock,context,DeadlineClock}` (density per stated need, lock badge on pinned values).
+- **Decided:** D-23 (one priority band), D-24 (manager role), D-25 (theme toggle). A-11 (band thresholds). Reassigning keeps `updatedAt`, so the waiting clock is not reset.
+- **Deviations:** The GenUI "Adapt this screen" panel, "Why this layout?" drawer and compare slide are not built yet.
+- **Verified:** `npx tsc --noEmit`: 0 errors. `npx vitest run`: 20 files, 257 of 257 passed. Two tests were updated to match the changes (reassign keeps `updatedAt`; the injection test mocks `livePlanWithSource`). Pages were not rendered in a browser.
+- **Known issues / next steps:** Finish the GenUI panels. A manager cannot reach the clock panel or `/api/stats`. The officer queue still duplicates `claimUrgency` inline.
+
+---
+
 ### 2026-12-15 — Team decisions: real build brought in, English only, practice-repo features ported
 
 - **Changed:** Docs updated to the team's 2026-12-15 decisions: `README.md`, `TASKS.md`, `docs/PRD.md`, `docs/DECISIONS.md`, `docs/SOURCES.md`, `docs/ARCHITECTURE.md`, `docs/TESTING.md`, `docs/SECURITY.md`, `docs/EIGHT-QUESTIONS.md`, `docs/plans/*`, `docs/execution/*`, `pitch/slides.md`. Added `CLAUDE.md`, `AI_JOURNAL.md`, `docs/CHANGELOG.md`, `docs/guides/env_setup.md`, `docs/guides/checklist.md`, `.env.example`. Merged `.gitignore` (the `.gitignore.next` file was removed). Added `.claude/` config: `settings.json`, `hooks/check_secrets.mjs`, `agents/doc-keeper.md`, `commands/` (session-end, plan-feature, status), `memory/preflight.md`. `docs/BRIEF.md` was not edited.

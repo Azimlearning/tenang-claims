@@ -8,6 +8,7 @@ import { currentUser } from "../../auth/session";
 import { currentGenuiMode } from "../genui/mode";
 import Nyu from "../mascot/Nyu";
 import { GenuiModeToggle, SignOutButton } from "./HeaderControls";
+import ThemeToggleServer from "./ThemeToggleServer";
 
 // Slim header (server component): wordmark, who is signed in, role links, sign out, dev toggle.
 
@@ -22,6 +23,7 @@ const LINKS = {
     { href: "/officer/dashboard", label: "Dashboard" },
     { href: "/demo/compare", label: "Compare" },
   ],
+  manager: [{ href: "/manager", label: "Team" }],
 } as const;
 
 export default async function Header() {
@@ -32,8 +34,8 @@ export default async function Header() {
     <header className="border-b border-line bg-card">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 sm:px-6">
         <Link href="/" className="flex items-center gap-2 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-sea">
-          {/* Nyu never appears on officer screens (brief §7) */}
-          {user?.role !== "officer" && <Nyu size={32} />}
+          {/* Nyu never appears on officer or manager screens (brief §7) */}
+          {(!user || user.role === "claimant") && <Nyu size={32} />}
           <span className="text-lg font-bold tracking-tight text-sea">Tenang</span>
         </Link>
         {links.length > 0 && (
@@ -46,6 +48,7 @@ export default async function Header() {
           </nav>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+          <ThemeToggleServer />
           {user && mode && <GenuiModeToggle mode={mode} />}
           {user ? (
             <>

@@ -20,15 +20,17 @@
   --line: #e2e8f0;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #0b1416;
-    --card: #10201f;
-    --ink: #e8f1ef;
-    --muted: #a3b8b4;
-    --line: #23403c;
-    --sand: #3b3324;
-  }
+/* Dark is class-based: layout.tsx puts .dark on <html> from the tenang_theme cookie. Light is the default. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark {
+  color-scheme: dark;
+  --page: #0b1416;
+  --card: #10201f;
+  --ink: #e8f1ef;
+  --muted: #a3b8b4;
+  --line: #23403c;
+  --sand: #3b3324;
 }
 
 @theme inline {

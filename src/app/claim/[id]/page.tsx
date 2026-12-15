@@ -9,10 +9,12 @@ import { currentUser } from "../../../auth/session";
 import { canRead } from "../../../auth/guard";
 import { getStore } from "../../../db/store";
 import { buildPins } from "../../../core/pins";
+import { TERMINAL } from "../../../core/status";
 import { INCIDENT_LABEL } from "../../../core/types";
 import { getPlan } from "../../../genui/source";
 import ClaimantActions from "../../../components/claimant/ClaimantActions";
 import { fmtDateTime } from "../../../components/claimant/format";
+import UrgencyCard from "../../../components/claimant/UrgencyCard";
 import { currentGenuiMode } from "../../../components/genui/mode";
 import GenuiRenderer, { contextFor } from "../../../components/genui/renderer";
 import { Badge, Card, STATUS_TONE, cx } from "../../../components/ui/primitives";
@@ -39,6 +41,7 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
     mode: await currentGenuiMode(),
     description: claim.description,
   });
+  const closed = TERMINAL.includes(claim.status);
   const closing = [...pins.history].reverse().find((h) => h.to === pins.statusLabel);
   const planHasBuddy = resolved.plan.blocks.some((b) => b.component === "BuddyTip" && typeof b.slots.text === "string");
   const moodOverride = claim.status === "approved" ? "celebrate" : claim.status === "rejected" ? "sorry" : undefined;
@@ -69,6 +72,8 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
       )}
 
       <GenuiRenderer resolved={resolved} ctx={contextFor(needs, moodOverride)} />
+
+      {isOwner && !closed && <UrgencyCard claim={claim} now={store.clock().now()} pinnedNumbers={pins.numbers} />}
 
       <Card className="space-y-3">
         <h2 className="text-lg font-semibold">Your report</h2>

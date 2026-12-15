@@ -7,6 +7,7 @@ import { HOUR_MS } from "./clock";
 import { policeReportDue } from "./deadlines";
 import { waitingOnOfficer } from "./holder";
 import type { Status } from "./status";
+import type { Claim } from "./types";
 
 // Deterministic urgency score (D-09). The AI hint is shown separately and NEVER feeds into this.
 // ASSUMED (A-04): weights are illustrative, from docs/BRIEF.md §5.
@@ -52,4 +53,35 @@ export function urgencyScore(c: UrgencyInput, now: Date): Urgency {
   }
 
   return { score: reasons.reduce((s, r) => s + r.points, 0), reasons };
+}
+
+// Priority band shown to claimant, officer and manager alike (D-23). One source of truth.
+// ASSUMED (A-11): thresholds are illustrative. Injury alone (50) is always High.
+export type UrgencyBand = "high" | "medium" | "low";
+export const BAND_THRESHOLDS = { high: 50, medium: 20 } as const;
+export const BAND_LABEL: Record<UrgencyBand, string> = { high: "High", medium: "Medium", low: "Low" };
+
+export function urgencyBand(score: number): UrgencyBand {
+  if (score >= BAND_THRESHOLDS.high) return "high";
+  if (score >= BAND_THRESHOLDS.medium) return "medium";
+  return "low";
+}
+
+/** The claim fields the score reads. The officer queue, the claimant card and the report preview all go through this. */
+export type ClaimUrgencyFields = Pick<Claim, "status" | "injured" | "drivable" | "policeReportFiled" | "incidentAt" | "updatedAt">;
+
+/** Score, reasons and band for a stored claim. Same inputs as the officer queue, so claimant and officer always agree. */
+export function claimUrgency(claim: ClaimUrgencyFields, now: Date): Urgency & { band: UrgencyBand } {
+  const u = urgencyScore(
+    {
+      status: claim.status,
+      injured: claim.injured,
+      drivable: claim.drivable,
+      policeReportFiled: claim.policeReportFiled,
+      incidentAt: new Date(claim.incidentAt),
+      lastChangeAt: new Date(claim.updatedAt),
+    },
+    now,
+  );
+  return { ...u, band: urgencyBand(u.score) };
 }

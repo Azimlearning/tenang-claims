@@ -4,9 +4,11 @@
  * Human review: — — (pending)
  */
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import Header from "../components/header/Header";
 import { t } from "../i18n/en";
+import { THEME_COOKIE } from "../components/header/theme";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -24,11 +26,13 @@ export const metadata: Metadata = {
   description: "Report a car accident and always know who holds your claim. Demo app, fictional data.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Theme is remembered in a cookie so the server renders the right class: no flash. Light is the default.
+  const dark = (await cookies()).get(THEME_COOKIE)?.value === "dark";
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased${dark ? " dark" : ""}`}
     >
       <body className="min-h-full flex flex-col">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2">
