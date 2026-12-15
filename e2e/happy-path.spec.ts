@@ -83,6 +83,7 @@ async function signInInBrowser(page: Page, userId: string) {
   expect(res.status()).toBe(200);
 }
 
+// The officer's reason can show twice (history row and the "Officer Mei Ling says" note), so these use .first().
 // Needs LANE C's /claim/[id] page. Selectors are role/text based so they survive styling changes.
 test("claimant tracker shows Approved and the history rows", async ({ page }) => {
   const id = await runFlow();
@@ -90,8 +91,8 @@ test("claimant tracker shows Approved and the history rows", async ({ page }) =>
   await page.goto(`/claim/${id}`);
 
   await expect(page.getByText("Approved").first()).toBeVisible();
-  await expect(page.getByText("Photos match the report. Repair approved.")).toBeVisible();
-  await expect(page.getByText("Photo uploaded to the shared album.")).toBeVisible();
-  await expect(page.getByText("Please send a photo of the damage.")).toBeVisible();
+  await expect(page.getByText("Photos match the report. Repair approved.").first()).toBeVisible();
+  await expect(page.getByText("Photo uploaded to the shared album.").first()).toBeVisible();
+  await expect(page.getByText("Please send a photo of the damage.").first()).toBeVisible();
   await expect(page.getByText("Officer Mei Ling").first()).toBeVisible();
 });

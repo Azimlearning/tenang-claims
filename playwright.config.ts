@@ -26,7 +26,7 @@ export default defineConfig({
         url: `http://localhost:${PORT}`,
         reuseExistingServer: !!process.env.E2E_REUSE_SERVER, // set when a server is already running on the e2e port
         timeout: 120_000,
-        env: { NEXT_DIST_DIR: ".next-e2e", TENANG_DB_PATH: "./data/e2e.db", SESSION_SECRET: "e2e-only-secret", GENUI_MODE: "preset" },
+        env: { MAILTRAP_SMTP_USER: "", MAILTRAP_SMTP_PASS: "", /* no real sandbox emails from tests: the console mailer is used */ NEXT_DIST_DIR: ".next-e2e", TENANG_DB_PATH: "./data/e2e.db", SESSION_SECRET: "e2e-only-secret", GENUI_MODE: "preset" },
       },
     },
   ],
