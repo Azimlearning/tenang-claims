@@ -100,6 +100,8 @@ export const TEXT = {
   "policy.check.limit": "Estimate is within the sum insured",
   "policy.check.noPolicy": "No policy is linked to this claim, so Tenang could not check it against a policy.",
   "policy.check.ok": "The policy check raised nothing.",
+  // Dummy policies (D-39). Nothing here is real insurance.
+  "policy.fake": "Dummy policy for this demo. The sums and prices are invented, and nothing here confirms cover or a payout.",
   "plan.comprehensive": "Comprehensive car plan",
   "plan.third_party_fire_theft": "Third-party, fire and theft car plan",
   "plan.third_party": "Third-party car plan",

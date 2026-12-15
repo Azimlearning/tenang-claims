@@ -119,6 +119,9 @@ export interface Policy {
   sumInsuredSen: number;
   excessSen: number;
   addOns: AddOn[];
+  /** Dummy policies (D-39): the covers chosen at buy time, and the dummy monthly payment in sen. Seeded policies have none. */
+  coverIds?: string[];
+  monthlySen?: number;
 }
 
 export interface Claim {

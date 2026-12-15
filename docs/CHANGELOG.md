@@ -13,6 +13,20 @@ Entry format:
 ```
 
 ---
+### 2026-12-15 — Over-sum claims are flagged, not refused (D-39 changed)
+- **Changed:** `src/app/api/claims/route.ts` (removed the 400 refusal for an estimate above the sum insured); `src/i18n/en.ts` (removed `policy.err.overSum`); docs D-39, PRD row, TASKS P7 and journal J-25 now say flag.
+- **Decided:** on 2026-12-15 the team asked that the claimant can still submit and the officer decides. The D-38 flag (`over_sum_insured`) now carries this case, as the policy card already said.
+- **Deviations:** the earlier entry below describes the refusal. It was replaced by this change.
+- **Verified:** `npm run typecheck` exit 0; `npm run lint` exit 0; `npx vitest run`: 35 files, 383 tests passed, after the change.
+- **Known issues / next steps:** none new.
+
+### 2026-12-15 — Dummy policies to buy, merged onto the D-38 policy system (D-39)
+- **Changed:** `src/core/cover.ts` (dummy covers, quote, plan from covers) and its tests; `src/app/api/policies/route.ts` (buy, recomputed total, plate or address required); `src/app/policy/buy/page.tsx` and `src/components/policy/PolicyBuilder.tsx` (cover choice, live total); `src/app/policies/` (list and detail); `src/app/api/claims/route.ts` (estimate above the sum insured refused); `src/core/types.ts` and `src/db/store.ts` (optional `coverIds`, `monthlySen` on policies); `src/i18n/en.ts` (`policy.fake`, `policy.err.overSum`); `src/app/claims/page.tsx` (Buy policy and My policies buttons).
+- **Decided:** D-39. One policy system: buying saves a D-38 policy record; no second table.
+- **Deviations:** The earlier separate policy table and claim check were dropped, because D-38 already covers the same claims. Monthly payment and covers are kept on the record for the demo only.
+- **Verified:** `npm run typecheck` exit 0; `npm run lint` exit 0; `npx vitest run`: 35 files, 383 tests passed. Live dev server on a scratch DB: buy car with all covers returned 201 (RM 200,000.00 insured, RM 300.00 a month); no plate returned 400; tampered cover returned 400; claim estimate RM 250,000 on that policy returned 400 with the sum insured; claim RM 1,450.50 returned 201; policy list and detail pages returned 200.
+- **Known issues / next steps:** Prices and plan mapping are ASSUMED (A-13) and not approved by a teammate; the buy and policy screens were not checked in a browser; Playwright e2e not run in the sandbox.
+
 ### 2026-12-15 — P6 built: claims checked against the claimant's own policy
 
 - **Changed:**
