@@ -36,16 +36,26 @@ export function contextFor(needs: Needs, moodOverride?: Mood): RenderContext {
 
 const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(" ");
 
-/** The card frame for a catalog block. Roomy cards are big and soft; dense cards are tight like a dashboard. */
-export function shell(ctx: RenderContext, extra?: string): string {
+/**
+ * The card frame for a catalog block. Roomy cards are big and soft; dense cards are tight like a dashboard.
+ * `tone` swaps the background and border colour (e.g. overdue = coral) without two bg-* classes fighting.
+ */
+export function shell(ctx: RenderContext, extra?: string, tone?: { bg?: string; border?: string }): string {
   const d = ctx.density ?? "regular";
   return cx(
-    "bg-card",
-    d === "roomy" && "space-y-4 rounded-3xl border-2 border-line p-6 shadow-md sm:p-8",
-    d === "regular" && "space-y-3 rounded-2xl border border-line p-5 shadow-sm",
-    d === "dense" && "space-y-2 rounded-xl border border-line p-3",
+    tone?.bg ?? "bg-card",
+    tone?.border ?? "border-line",
+    d === "roomy" && "space-y-4 rounded-3xl border-2 p-6 shadow-md sm:p-8",
+    d === "regular" && "space-y-3 rounded-2xl border p-5 shadow-sm",
+    d === "dense" && "space-y-2 rounded-xl border p-3",
     extra,
   );
+}
+
+/** Vertical rhythm between blocks: roomy breathes, dense packs. */
+export function stackGap(ctx: RenderContext): string {
+  const d = ctx.density ?? "regular";
+  return d === "roomy" ? "gap-8" : d === "dense" ? "gap-2" : "gap-5";
 }
 
 /** Card heading size: very large for guided, small caps label for express. */

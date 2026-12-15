@@ -214,6 +214,7 @@ Canonical one-line list. Load-bearing entries are expanded as ADRs in [DECISIONS
 | D-25 | One priority band (High/Medium/Low) from `src/core/urgency.ts` for claimant, officer and manager; claimant also sees the labelled AI suggestion | User request 2026-12-15 |
 | D-26 | Manager role: team dashboard, escalation list, reassign with reason; never approves or rejects | User request 2026-12-15 |
 | D-27 | Light/dark toggle, default light, remembered in a cookie | User request 2026-12-15 |
+| D-28 | Live AI screen layouts by default; mode switch only for staff, in plain words; OpenRouter Nemotron first with reasoning off, Anthropic backup | User feedback 2026-12-15 |
 
 ---
 

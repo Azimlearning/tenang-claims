@@ -53,6 +53,14 @@ export function ThemeToggle({ initialDark }: { initialDark: boolean }) {
   );
 }
 
+// Plain words for the demo switch (staff only). Values stay the API's mode names.
+const MODE_LABEL: Record<string, string> = {
+  live: "AI designs live",
+  replay: "AI, recorded earlier",
+  preset: "Fixed (no AI)",
+  rogue: "Rogue AI test (guard demo)",
+};
+
 export function GenuiModeToggle({ mode }: { mode: string }) {
   const router = useRouter();
   const [value, setValue] = useState(mode);
@@ -69,7 +77,7 @@ export function GenuiModeToggle({ mode }: { mode: string }) {
   }
   return (
     <label className="flex items-center gap-1.5 text-xs text-muted">
-      <span>GenUI mode</span>
+      <span>Screen layouts</span>
       <select
         value={value}
         onChange={(e) => change(e.target.value)}
@@ -77,7 +85,7 @@ export function GenuiModeToggle({ mode }: { mode: string }) {
       >
         {MODES.map((m) => (
           <option key={m} value={m}>
-            {m}
+            {MODE_LABEL[m] ?? m}
           </option>
         ))}
       </select>

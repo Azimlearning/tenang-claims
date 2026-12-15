@@ -16,10 +16,20 @@ beforeEach(() => void vi.spyOn(console, "warn").mockImplementation(() => {}));
 afterEach(() => vi.restoreAllMocks());
 
 describe("callJsonChain", () => {
+  it("order anthropic-first asks Anthropic first, OpenRouter only if Anthropic fails", async () => {
+    const openrouter = vi.fn(async () => JSON.stringify(good));
+    const anthropic = vi.fn(async () => good);
+    expect(await callJsonChain(req, { openrouter, anthropic, order: "anthropic-first" })).toEqual({ data: good, source: "anthropic" });
+    expect(openrouter).not.toHaveBeenCalled();
+    const failing = vi.fn(async () => { throw new Error("down"); });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await callJsonChain(req, { openrouter, anthropic: failing, order: "anthropic-first" })).toEqual({ data: good, source: "openrouter" });
+  });
+
   it("uses OpenRouter when its JSON validates", async () => {
     const openrouter = vi.fn(async () => JSON.stringify(good));
     const anthropic = vi.fn(async () => good);
-    const r = await callJsonChain(req, { openrouter, anthropic });
+    const r = await callJsonChain(req, { openrouter, anthropic, order: "openrouter-first" });
     expect(r).toEqual({ data: good, source: "openrouter" });
     expect(anthropic).not.toHaveBeenCalled();
   });
@@ -44,7 +54,7 @@ describe("callJsonChain", () => {
   it("invalid JSON twice on hop 1 → hop 2 (Anthropic) is used", async () => {
     const openrouter = vi.fn(async () => "not json at all");
     const anthropic = vi.fn(async () => good);
-    const r = await callJsonChain(req, { openrouter, anthropic });
+    const r = await callJsonChain(req, { openrouter, anthropic, order: "openrouter-first" });
     expect(openrouter).toHaveBeenCalledTimes(2);
     expect(anthropic).toHaveBeenCalledTimes(1);
     expect(r).toEqual({ data: good, source: "anthropic" });

@@ -149,6 +149,12 @@ Status: written 2026-12-15 before the event, amended the same day after the team
 - **Why:** User request 2026-12-15. Light reads better on a projector.
 - **Trade-offs / rejected:** Following the OS setting (the old behaviour; rejected as the default).
 
+### D-28 · Live AI layouts by default; demo switch for staff only; fast Nemotron
+
+- **Decision:** With no `GENUI_MODE` set, screens are generated live whenever an AI key exists (else the preset). Claimants never see the mode switch, and the switch cookie is ignored for them; officers and managers keep it, relabelled in plain words ("AI designs live", "AI, recorded earlier", "Fixed (no AI)", "Rogue AI test"). The AI chain stays OpenRouter (free Nemotron) first and Anthropic second, as the team asked; `AI_PRIMARY=anthropic` swaps them. Nemotron's reasoning is turned off with OpenRouter's `reasoning: { enabled: false }` (`OPENROUTER_REASONING=on` restores it).
+- **Why:** User feedback 2026-12-15: the "GenUI mode" menu was confusing, and the wow factor is on-the-spot generation. With reasoning on, Nemotron took over 8 s and hit the hop timeout; with it off, a live layout took 2.4–3.8 s on the dev server (two runs).
+- **Trade-offs / rejected:** Anthropic first (faster and steadier, but paid; the team prefers the free model first). Free models rotate (A-07), so the Anthropic backup stays.
+
 ---
 
 ## Working assumptions (`ASSUMED:`)

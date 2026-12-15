@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C, AI_JOURNAL.md#J-14
  * Human review: — — (pending)
  */
 import Link from "next/link";
@@ -12,11 +12,13 @@ import { buildPins } from "../../../core/pins";
 import { TERMINAL } from "../../../core/status";
 import { INCIDENT_LABEL } from "../../../core/types";
 import { getPlan } from "../../../genui/source";
+import { pinnedFactsFor } from "../../../genui/explain";
 import ClaimantActions from "../../../components/claimant/ClaimantActions";
 import { fmtDateTime } from "../../../components/claimant/format";
 import UrgencyCard from "../../../components/claimant/UrgencyCard";
 import { currentGenuiMode } from "../../../components/genui/mode";
-import GenuiRenderer, { contextFor } from "../../../components/genui/renderer";
+import AdaptiveScreen from "../../../components/genui/AdaptiveScreen";
+import PinLock from "../../../components/genui/PinLock";
 import { Badge, Card, STATUS_TONE, cx } from "../../../components/ui/primitives";
 
 // Adaptive tracker. Pins come from buildPins(); the plan only arranges them. The action area is rendered
@@ -71,7 +73,15 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
         />
       )}
 
-      <GenuiRenderer resolved={resolved} ctx={contextFor(needs, moodOverride)} />
+      <AdaptiveScreen
+        screen="track"
+        claimId={claim.id}
+        initial={resolved}
+        needs={needs}
+        facts={pinnedFactsFor({ screen: "track", pins })}
+        moodOverride={moodOverride}
+        canAdapt={isOwner && user.role === "claimant"}
+      />
 
       {isOwner && !closed && <UrgencyCard claim={claim} now={store.clock().now()} pinnedNumbers={pins.numbers} />}
 
@@ -80,7 +90,7 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
         <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
           <div><dt className="text-sm text-muted">When</dt><dd>{fmtDateTime(claim.incidentAt)}</dd></div>
           <div><dt className="text-sm text-muted">Number plate</dt><dd>{claim.plate}</dd></div>
-          <div><dt className="text-sm text-muted">Repair estimate</dt><dd>{pins.estimate}</dd></div>
+          <div><dt className="text-sm text-muted">Repair estimate</dt><dd>{pins.estimate} <PinLock what="repair estimate" /></dd></div>
           <div><dt className="text-sm text-muted">Police report</dt><dd>{claim.policeReportFiled ? "Made" : "Not yet"}</dd></div>
           <div className="sm:col-span-2"><dt className="text-sm text-muted">Your description</dt><dd className="whitespace-pre-wrap break-words">{claim.description}</dd></div>
         </dl>
@@ -90,7 +100,11 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
         </div>
       </Card>
 
-      {pins.legal.map((l) => <p key={l} className="text-sm text-muted">{l}</p>)}
+      {pins.legal.map((l) => (
+        <p key={l} className="text-sm text-muted">
+          {l} <PinLock what="legal text" />
+        </p>
+      ))}
     </div>
   );
 }

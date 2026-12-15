@@ -18,7 +18,9 @@ export type GenuiMode = (typeof GENUI_MODES)[number];
 
 export function defaultMode(): GenuiMode {
   const m = process.env.GENUI_MODE;
-  return (GENUI_MODES as readonly string[]).includes(m ?? "") ? (m as GenuiMode) : "preset";
+  if ((GENUI_MODES as readonly string[]).includes(m ?? "")) return m as GenuiMode;
+  // No setting: generate live whenever an AI key is configured (the chain still falls back to the preset).
+  return process.env.ANTHROPIC_API_KEY || process.env.OPENROUTER_API_KEY ? "live" : "preset";
 }
 
 /** Recorded live responses, keyed "<screen>.<persona>". Filled by scripts/record-replay (P2). */

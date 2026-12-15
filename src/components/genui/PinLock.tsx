@@ -8,9 +8,10 @@ import { cx } from "../ui/primitives";
 
 // A small lock next to a pinned value (status, deadline, money, legal text). It quietly says
 // "the AI arranged this card, but this value comes from Tenang's rules". Hover or focus shows the tooltip.
+// tone="inverse" is for a lock sitting on a filled sea-coloured badge.
 export const PIN_TIP = "Set by Tenang's rules, not the AI";
 
-export default function PinLock({ what, className }: { what?: string; className?: string }) {
+export default function PinLock({ what, className, tone = "default" }: { what?: string; className?: string; tone?: "default" | "inverse" }) {
   const label = what ? `Locked: ${what}. ${PIN_TIP}.` : `Locked. ${PIN_TIP}.`;
   return (
     <span className={cx("group/lock relative inline-flex align-middle", className)}>
@@ -19,7 +20,10 @@ export default function PinLock({ what, className }: { what?: string; className?
         aria-label={label}
         title={PIN_TIP}
         tabIndex={0}
-        className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-ink/10 text-ink outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-sea"
+        className={cx(
+          "inline-flex h-5 w-5 items-center justify-center rounded-full outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1",
+          tone === "inverse" ? "bg-white/25 text-white focus-visible:outline-white" : "bg-ink/10 text-ink focus-visible:outline-sea",
+        )}
       >
         <Lock aria-hidden size={11} strokeWidth={2.5} />
       </span>
