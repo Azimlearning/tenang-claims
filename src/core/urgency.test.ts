@@ -84,3 +84,15 @@ describe("claimUrgency", () => {
     expect(r.band).toBe("high");
   });
 });
+
+describe("claimant super urgent (D-30)", () => {
+  it("adds 30 points with a clear reason, and nothing once the claim is closed", async () => {
+    const { urgencyScore, urgencyBand } = await import("./urgency");
+    const base = { status: "submitted" as const, injured: false, drivable: true, policeReportFiled: true, incidentAt: NOW, lastChangeAt: NOW };
+    const u = urgencyScore({ ...base, claimantUrgent: true }, NOW);
+    expect(u.reasons.map((r) => r.code)).toContain("claimant_urgent");
+    expect(urgencyBand(u.score)).toBe("medium"); // alone it is Medium
+    expect(urgencyBand(urgencyScore({ ...base, claimantUrgent: true, drivable: false }, NOW).score)).toBe("high"); // with another reason, High
+    expect(urgencyScore({ ...base, status: "approved", claimantUrgent: true }, NOW).score).toBe(0);
+  });
+});

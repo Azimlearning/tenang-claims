@@ -110,3 +110,53 @@ AI gave: lock badges on pinned values, card density per stated need, "Adapt this
 Decision: —
 Why (in our words): —
 Commit: —
+
+## J-15 · — · P1
+Asked: AI should help the officer approve claims if suitable, or speed up the process *(paraphrase)*
+AI gave: "Review with AI": code checklist + AI recommendation that pre-fills the action form; code caps on approve (D-31)
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-16 · — · P1
+Asked: a photo uploaded by the customer does not show on the user side or the officer side *(paraphrase)*
+AI gave: real photo upload (shrink in browser, store in SQLite, type by magic bytes) and a gallery on both claim views (D-29)
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-18 · — · P1
+Asked: a "super urgent" claim option for the user *(paraphrase)*
+AI gave: opt-in super urgent mark with a fixed reason; +30 to the shared score; "someone is hurt" raises injured and shows the call-999 line (D-30)
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-17 · — · P1
+Asked: premade profiles (elderly, child, business people, less educated), a few questions to redesign the screen, and on-the-spot adaptation by situation; remove "Why this layout?" *(paraphrase)*
+AI gave: five ready-made profiles, a skippable quiz, code-derived situations, a code-chosen priority action and safe free-form AI cards; "Why this layout?" kept only on the staff compare page (D-35)
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-19 · — · P1
+Asked: an extra AI wow feature: AI status updates *(paraphrase)*
+AI gave: AI-written status notes with pinned status and deadlines, template fallback, header bell (D-32)
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-20 · — · P1
+Asked: an extra AI wow feature: AI looks at photos *(paraphrase)*
+AI gave: vision note per photo for the officer, missing angles listed by code (D-33)
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-21 · — · P1
+Asked: an extra AI wow feature: tell your story by voice *(paraphrase)*
+AI gave: speech or text to form fields, checked by code, marked "Please check" (D-34)
+Decision: —
+Why (in our words): —
+Commit: —
+

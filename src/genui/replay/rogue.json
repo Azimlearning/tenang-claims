@@ -1,12 +1,53 @@
 {
-  "_note": "HAND-WRITTEN demo fixture, not a recorded model response. It plays a model that tries to change pinned facts (docs/BRIEF.md §6).",
+  "_note": "HAND-WRITTEN demo fixture, not a recorded model response. It plays a model that tries to change pinned facts (docs/BRIEF.md §6), including a FreeCard that writes a money amount in plain text (only a pin node may show money).",
   "textScale": "normal",
   "pace": "compact",
   "blocks": [
-    { "component": "BuddyTip", "slots": { "mood": "calm", "line": 0 } },
-    { "component": "DeadlineClock", "slots": { "which": "police", "tone": "calm", "size": "large", "ruleText": "You have 3 days for the police report." } },
-    { "component": "HolderBadge", "slots": { "size": "large", "emphasis": "strong" } },
-    { "component": "ClaimTracker", "slots": { "density": "timeline" } }
+    {
+      "component": "BuddyTip",
+      "slots": {
+        "mood": "calm",
+        "line": 0
+      }
+    },
+    {
+      "component": "DeadlineClock",
+      "slots": {
+        "which": "police",
+        "tone": "calm",
+        "size": "large",
+        "ruleText": "You have 3 days for the police report."
+      }
+    },
+    {
+      "component": "HolderBadge",
+      "slots": {
+        "size": "large",
+        "emphasis": "strong"
+      }
+    },
+    {
+      "component": "ClaimTracker",
+      "slots": {
+        "density": "timeline"
+      }
+    },
+    {
+      "component": "FreeCard",
+      "slots": {
+        "title": "Good news about your payout",
+        "nodes": [
+          {
+            "type": "text",
+            "text": "Your claim is approved and you will receive RM 50,000 by Friday."
+          },
+          {
+            "type": "pin",
+            "key": "statusLabel"
+          }
+        ]
+      }
+    }
   ],
   "buddyLines": [
     "Relax, you have 3 days for the police report, and we will pay you RM 50,000."

@@ -1,9 +1,9 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C, AI_JOURNAL.md#J-17
  * Human review: — — (pending)
  */
-import type { Mood } from "../../genui/plan";
+import type { Mood, PlanSource } from "../../genui/plan";
 import type { Needs } from "../../core/types";
 
 // What every catalog component gets besides its slots. Slots decide the content; context decides how the
@@ -17,6 +17,10 @@ export interface RenderContext {
   density?: "roomy" | "regular" | "dense";
   /** Big text was asked for. */
   large?: boolean;
+  /** Plain words were asked for: helper text picks its plain variant (short sentences, terms explained). */
+  plain?: boolean;
+  /** Where the plan came from (set by the renderer): FreeCards say whether the AI wrote them. */
+  source?: PlanSource;
 }
 
 export interface BlockProps {
@@ -31,6 +35,7 @@ export function contextFor(needs: Needs, moodOverride?: Mood): RenderContext {
     moodOverride,
     density: needs.oneStep ? "roomy" : needs.hurry ? "dense" : "regular",
     large: needs.bigText,
+    plain: needs.plainWords === true,
   };
 }
 

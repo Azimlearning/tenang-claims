@@ -12,7 +12,11 @@ import { STATUS_LABEL, availableMoves } from "@/core/status";
 import { INCIDENT_LABEL } from "@/core/types";
 import { t } from "@/i18n/en";
 import { Badge, Card, STATUS_TONE, cx } from "@/components/ui/primitives";
-import { ClaimActions, type MoveView } from "@/components/officer/ClaimActions";
+import type { MoveView } from "@/components/officer/ClaimActions";
+import { ReviewAndActions } from "@/components/officer/AiReviewPanel";
+import PhotoGallery from "@/components/claimant/PhotoGallery";
+import { Siren } from "lucide-react";
+import { URGENT_REASON_LABEL } from "@/core/types";
 import { ReassignForm } from "@/components/manager/ReassignForm";
 import { requireStaffPage } from "@/components/manager/guard";
 import { buildRow } from "@/components/officer/queue";
@@ -92,6 +96,17 @@ export default async function OfficerClaimPage({ params }: PageProps<"/officer/c
           </div>
         )}
 
+        {claim.claimantUrgent && claim.urgentReason && (
+          <div role="note" className="mb-4 flex items-start gap-3 rounded-2xl border-2 border-coral bg-coral/10 p-4">
+            <Siren aria-hidden className="mt-0.5 shrink-0 text-coral" size={22} />
+            <div>
+              <p className="font-semibold">Claimant marked this super urgent: {URGENT_REASON_LABEL[claim.urgentReason]}.</p>
+              {claim.urgentNote && <p className="text-sm">Their words: “{claim.urgentNote}”</p>}
+              {claim.urgentAt && <p className="text-xs text-muted">Marked {fmtAgo(claim.urgentAt, now)}</p>}
+            </div>
+          </div>
+        )}
+
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div className="space-y-4">
             <Card>
@@ -115,6 +130,7 @@ export default async function OfficerClaimPage({ params }: PageProps<"/officer/c
                 <p className="mt-2 text-xs text-muted">Keyword safety net matched: {claim.keywordHits.join(", ")}</p>
               )}
             </Card>
+            <PhotoGallery claimId={claim.id} photos={store.listPhotos(claim.id)} notes={store.getPhotoNotes(claim.id)} audience="officer" canUpload={false} remaining={0} />
 
             <Card>
               <h2 className="mb-3 text-base font-semibold">History</h2>
@@ -154,7 +170,7 @@ export default async function OfficerClaimPage({ params }: PageProps<"/officer/c
                   )}
                 </div>
               ) : moves.length > 0 ? (
-                <ClaimActions claimId={claim.id} moves={moves} />
+                <ReviewAndActions key={claim.status} claimId={claim.id} moves={moves} />
               ) : (
                 <p className="text-sm text-muted">
                   {claim.status === "approved" || claim.status === "rejected"

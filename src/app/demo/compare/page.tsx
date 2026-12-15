@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-D, AI_JOURNAL.md#J-14
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-D, AI_JOURNAL.md#J-14, AI_JOURNAL.md#J-17
  * Human review: — — (pending)
  */
 import Link from "next/link";
@@ -8,7 +8,9 @@ import { getStore } from "@/db/store";
 import { buildPins } from "@/core/pins";
 import { DEFAULT_NEEDS, type Needs } from "@/core/types";
 import { getPlan, type GenuiMode, type PlanView } from "@/genui/source";
-import { PERSONA_INFO } from "@/genui/explain";
+import { PERSONA_INFO, situationReasons } from "@/genui/explain";
+import { PROFILES } from "@/genui/profiles";
+import { trackSituation } from "@/app/api/_lib/situation";
 import type { Mood } from "@/genui/plan";
 import { Badge, Card, cx } from "@/components/ui/primitives";
 import { currentGenuiMode } from "@/components/genui/mode";
@@ -23,7 +25,7 @@ import { fmtWhen } from "@/components/officer/format";
 
 // The projector slide: ONE claim, three people's stated needs plus a rogue AI, four very different screens,
 // identical pinned facts. Everything is computed on the server from the store. Staff only (officer or manager):
-// it shows any claimant's claim.
+// it shows any claimant's claim. ?view=profiles shows the ready-made profiles side by side instead (J-17).
 
 const DEMO_FALLBACK: Record<string, Needs> = {
   "u-ahmad": { bigText: true, oneStep: true, pictures: true, hurry: false },
@@ -114,21 +116,30 @@ export default async function ComparePage({ searchParams }: PageProps<"/demo/com
   const ainaNeeds = store.getUser("u-aina")?.needs ?? DEMO_FALLBACK["u-aina"];
 
   const pins = buildPins(claim, store.getHistory(claim.id), now); // once; every screen gets the same object
+  const situation = trackSituation(store, claim, now); // facts from code, the same for every column
   const mode = await currentGenuiMode();
-  const args = { screen: "track" as const, pins: { screen: "track" as const, pins }, description: claim.description };
+  const args = { screen: "track" as const, pins: { screen: "track" as const, pins }, description: claim.description, situation };
   const plan = (needs: Needs, m: GenuiMode) => getPlan({ ...args, needs, mode: m });
-  const [ahmad, aina, standard, rogue] = await Promise.all([
-    plan(ahmadNeeds, mode),
-    plan(ainaNeeds, mode),
-    plan(DEFAULT_NEEDS, mode),
-    plan(DEFAULT_NEEDS, "rogue"),
-  ]);
-  const columns: Column[] = [
-    { key: "ahmad", title: "Pakcik Ahmad", needs: ahmadNeeds, view: ahmad },
-    { key: "aina", title: "Aina", needs: ainaNeeds, view: aina },
-    { key: "standard", title: "A standard user", needs: DEFAULT_NEEDS, view: standard },
-    { key: "rogue", title: "Rogue AI", needs: DEFAULT_NEEDS, view: rogue, rogue: true },
-  ];
+  const byProfile = sp.view === "profiles";
+  let columns: Column[];
+  if (byProfile) {
+    const views = await Promise.all(PROFILES.map((p) => plan(p.needs, mode)));
+    columns = PROFILES.map((p, i) => ({ key: p.id, title: p.name, needs: p.needs, view: views[i] }));
+  } else {
+    const [ahmad, aina, standard, rogue] = await Promise.all([
+      plan(ahmadNeeds, mode),
+      plan(ainaNeeds, mode),
+      plan(DEFAULT_NEEDS, mode),
+      plan(DEFAULT_NEEDS, "rogue"),
+    ]);
+    columns = [
+      { key: "ahmad", title: "Pakcik Ahmad", needs: ahmadNeeds, view: ahmad },
+      { key: "aina", title: "Aina", needs: ainaNeeds, view: aina },
+      { key: "standard", title: "A standard user", needs: DEFAULT_NEEDS, view: standard },
+      { key: "rogue", title: "Rogue AI", needs: DEFAULT_NEEDS, view: rogue, rogue: true },
+    ];
+  }
+  const sitLines = situationReasons(situation, columns[0].view.plan);
   const moodOverride: Mood | undefined = claim.status === "approved" ? "celebrate" : claim.status === "rejected" ? "sorry" : undefined;
 
   const maps = columns.map((c) => pinnedFacts(c.view.plan));
@@ -156,7 +167,9 @@ export default async function ComparePage({ searchParams }: PageProps<"/demo/com
   return (
     <div className="w-full space-y-5">
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">One claim. Four screens. The same facts.</h1>
+        <h1 className="text-3xl font-bold tracking-tight">
+          {byProfile ? `One claim. ${columns.length} ready-made profiles. The same facts.` : "One claim. Four screens. The same facts."}
+        </h1>
         <p className="text-muted">
           Claim <span className="font-mono font-semibold text-ink">{claim.id}</span> ({claim.claimantName}) drawn for three people&apos;s stated needs,
           and once by a rogue AI. The layout adapts to the person. The facts are locked by code.
@@ -176,6 +189,26 @@ export default async function ComparePage({ searchParams }: PageProps<"/demo/com
             </Link>
           ))}
         </nav>
+        <nav aria-label="Pick a view" className="flex flex-wrap gap-2 pt-1 text-sm">
+          {[
+            { href: `/demo/compare?claim=${claim.id}`, label: "Three people and a rogue AI", on: !byProfile },
+            { href: `/demo/compare?claim=${claim.id}&view=profiles`, label: "Ready-made profiles", on: byProfile },
+          ].map((v) => (
+            <Link
+              key={v.label}
+              href={v.href}
+              aria-current={v.on ? "page" : undefined}
+              className={cx("rounded-lg border border-line px-3 py-1 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-sea", v.on && "border-sea bg-sea/10")}
+            >
+              {v.label}
+            </Link>
+          ))}
+        </nav>
+        {sitLines.length > 0 && (
+          <p className="text-sm">
+            <span className="font-semibold">Situation (from the claim&apos;s facts, not guesses):</span> {sitLines.join(" ")}
+          </p>
+        )}
       </div>
 
       <Card className="p-3">

@@ -8,7 +8,7 @@ import { waitingOnOfficer } from "../../core/holder";
 import { buildPins } from "../../core/pins";
 import { TERMINAL } from "../../core/status";
 import type { Claim, HistoryRow, User } from "../../core/types";
-import { urgencyBand, urgencyScore, type UrgencyBand } from "../../core/urgency";
+import { urgencyBand, claimUrgency, type UrgencyBand } from "../../core/urgency";
 
 // Pure team numbers for the manager screens. Scores and bands come ONLY from urgencyScore()/urgencyBand();
 // deadlines come from buildPins(). No AI, no I/O, "now" is passed in from the store clock.
@@ -52,17 +52,7 @@ function waitedMs(c: Claim, now: Date): number {
 export function buildTeamView(claims: Claim[], officers: User[], now: Date, historyFor: (claimId: string) => HistoryRow[]): TeamView {
   const open = claims.filter(isOpen);
   const info = open.map((c) => {
-    const score = urgencyScore(
-      {
-        status: c.status,
-        injured: c.injured,
-        drivable: c.drivable,
-        policeReportFiled: c.policeReportFiled,
-        incidentAt: new Date(c.incidentAt),
-        lastChangeAt: new Date(c.updatedAt),
-      },
-      now,
-    ).score;
+    const score = claimUrgency(c, now).score;
     const overdueNames = buildPins(c, historyFor(c.id), now)
       .deadlines.filter((d) => d.overdue)
       .map((d) => (d.key === "police" ? "Police report" : d.key === "kfk" ? "Notice" : "Claimant reply"));

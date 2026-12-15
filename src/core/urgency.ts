@@ -11,7 +11,7 @@ import type { Claim } from "./types";
 
 // Deterministic urgency score (D-09). The AI hint is shown separately and NEVER feeds into this.
 // ASSUMED (A-04): weights are illustrative, from docs/BRIEF.md §5.
-export const WEIGHTS = { injured: 50, notDrivable: 20, perHourWaiting: 2, waitingCap: 30, policeSoon: 15 } as const;
+export const WEIGHTS = { injured: 50, notDrivable: 20, perHourWaiting: 2, waitingCap: 30, policeSoon: 15, claimantUrgent: 30 } as const;
 
 export interface UrgencyInput {
   status: Status;
@@ -21,10 +21,12 @@ export interface UrgencyInput {
   incidentAt: Date;
   /** Time of the last status change. */
   lastChangeAt: Date;
+  /** The claimant pressed "super urgent" (D-30). ASSUMED (A-12): worth 30, so alone it is Medium; with any other reason, High. */
+  claimantUrgent?: boolean;
 }
 
 export interface UrgencyReason {
-  code: "injured" | "not_drivable" | "waiting" | "police_deadline";
+  code: "injured" | "not_drivable" | "waiting" | "police_deadline" | "claimant_urgent";
   label: string;
   points: number;
 }
@@ -38,6 +40,9 @@ export function urgencyScore(c: UrgencyInput, now: Date): Urgency {
   const reasons: UrgencyReason[] = [];
   if (c.injured) reasons.push({ code: "injured", label: "Someone injured", points: WEIGHTS.injured });
   if (!c.drivable) reasons.push({ code: "not_drivable", label: "Car not drivable", points: WEIGHTS.notDrivable });
+  if (c.claimantUrgent && c.status !== "approved" && c.status !== "rejected") {
+    reasons.push({ code: "claimant_urgent", label: "Marked super urgent by the claimant", points: WEIGHTS.claimantUrgent });
+  }
 
   if (waitingOnOfficer(c.status)) {
     const hours = Math.max(0, Math.floor((now.getTime() - c.lastChangeAt.getTime()) / HOUR_MS));
@@ -68,7 +73,8 @@ export function urgencyBand(score: number): UrgencyBand {
 }
 
 /** The claim fields the score reads. The officer queue, the claimant card and the report preview all go through this. */
-export type ClaimUrgencyFields = Pick<Claim, "status" | "injured" | "drivable" | "policeReportFiled" | "incidentAt" | "updatedAt">;
+export type ClaimUrgencyFields = Pick<Claim, "status" | "injured" | "drivable" | "policeReportFiled" | "incidentAt" | "updatedAt"> &
+  Partial<Pick<Claim, "claimantUrgent">>;
 
 /** Score, reasons and band for a stored claim. Same inputs as the officer queue, so claimant and officer always agree. */
 export function claimUrgency(claim: ClaimUrgencyFields, now: Date): Urgency & { band: UrgencyBand } {
@@ -80,6 +86,7 @@ export function claimUrgency(claim: ClaimUrgencyFields, now: Date): Urgency & { 
       policeReportFiled: claim.policeReportFiled,
       incidentAt: new Date(claim.incidentAt),
       lastChangeAt: new Date(claim.updatedAt),
+      claimantUrgent: claim.claimantUrgent === true,
     },
     now,
   );

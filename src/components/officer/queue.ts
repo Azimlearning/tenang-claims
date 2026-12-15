@@ -4,7 +4,7 @@
  * Human review: — — (pending)
  */
 import { holderFor, type Holder } from "../../core/holder";
-import { urgencyScore, type Urgency } from "../../core/urgency";
+import { claimUrgency, type Urgency } from "../../core/urgency";
 import { TERMINAL } from "../../core/status";
 import type { Claim } from "../../core/types";
 
@@ -22,17 +22,7 @@ export function isClosed(c: Pick<Claim, "status">): boolean {
 }
 
 export function buildRow(claim: Claim, now: Date): QueueRow {
-  const urgency = urgencyScore(
-    {
-      status: claim.status,
-      injured: claim.injured,
-      drivable: claim.drivable,
-      policeReportFiled: claim.policeReportFiled,
-      incidentAt: new Date(claim.incidentAt),
-      lastChangeAt: new Date(claim.updatedAt),
-    },
-    now,
-  );
+  const urgency = claimUrgency(claim, now);
   return { claim, urgency, holder: holderFor(claim.status, claim.assigneeName), closed: isClosed(claim) };
 }
 

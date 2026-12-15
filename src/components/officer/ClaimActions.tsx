@@ -29,13 +29,33 @@ async function readError(res: Response): Promise<string> {
   }
 }
 
-export function ClaimActions({ claimId, moves }: { claimId: string; moves: MoveView[] }) {
+/** From the AI review panel: opens the form for `to` with `reason` filled in. It never submits; `nonce` makes each click new. */
+export interface Prefill {
+  nonce: number;
+  to: MoveView["to"];
+  reason: string;
+}
+
+export function ClaimActions({ claimId, moves, prefill }: { claimId: string; moves: MoveView[]; prefill?: Prefill | null }) {
   const router = useRouter();
   const [open, setOpen] = useState<MoveView | null>(null);
   const [reason, setReason] = useState("");
   const [draftNote, setDraftNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<"draft" | "send" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [seenNonce, setSeenNonce] = useState(0);
+
+  // Adjust state while rendering (React's documented pattern for reacting to a changed prop): no effect, no submit.
+  if (prefill && prefill.nonce !== seenNonce) {
+    setSeenNonce(prefill.nonce);
+    const move = moves.find((m) => m.to === prefill.to && m.reasonRequired);
+    if (move) {
+      setOpen(move);
+      setReason(prefill.reason);
+      setError(null);
+      setDraftNote("Pre-filled from the AI review. Edit it, then press the button. Nothing is sent until you do.");
+    }
+  }
 
   async function send(move: MoveView, text: string) {
     setBusy("send");

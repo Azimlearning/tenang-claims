@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-B, AI_JOURNAL.md#J-14
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-B, AI_JOURNAL.md#J-14, AI_JOURNAL.md#J-17
  * Human review: — — (pending)
  */
 import { cookies } from "next/headers";
@@ -9,11 +9,12 @@ import { HttpError, requireOwnerOrOfficer, requireUser } from "@/auth/guard";
 import { buildPins } from "@/core/pins";
 import { getStore } from "@/db/store";
 import { buildReportPins, type ScreenPins } from "@/genui/plan";
+import { SITUATION_PREVIEWS, type Situation } from "@/genui/situation";
+import { NEED_KEYS } from "@/core/types";
 import { GENUI_MODES, defaultMode, getPlan, type GenuiMode } from "@/genui/source";
 import { apiHandler, json } from "@/server/http";
 import { GENUI_COOKIE, serverNow } from "@/app/api/_lib/common";
-
-const NEED_KEYS = ["bigText", "oneStep", "pictures", "hurry"] as const;
+import { reportSituation, trackSituation } from "@/app/api/_lib/situation";
 
 // "?needs=bigText,pictures" (or "?needs=" for none): a preview of the claimant's OWN screen with other needs.
 const NeedsParam = z
@@ -29,6 +30,13 @@ const Query = z.object({
   mode: z.enum(GENUI_MODES).optional(),
   as: z.string().max(64).optional(),
   needs: NeedsParam.optional(),
+  // "?situation=roadside,helping": what the claimant said in the quiz. For this one preview only, never saved.
+  situation: z
+    .string()
+    .max(64)
+    .transform((s) => (s ? s.split(",") : []))
+    .pipe(z.array(z.enum(SITUATION_PREVIEWS)).max(SITUATION_PREVIEWS.length))
+    .optional(),
 });
 
 // The adaptive plan for a screen. Needs come from the signed-in claimant; an officer on /demo/compare may
@@ -52,8 +60,10 @@ export const GET = apiHandler(async (req: Request) => {
     if (q.as) throw new HttpError(400, "Use either `as` or `needs`, not both.");
     if (user.role !== "claimant") throw new HttpError(403, "Only a claimant can preview their own screen with other needs.");
     const on = q.needs;
-    needs = { bigText: on.includes("bigText"), oneStep: on.includes("oneStep"), pictures: on.includes("pictures"), hurry: on.includes("hurry") };
+    needs = Object.fromEntries(NEED_KEYS.map((k) => [k, on.includes(k)])) as unknown as typeof needs;
   }
+  if (q.situation !== undefined && (user.role !== "claimant" || q.as)) throw new HttpError(403, "Only a claimant can preview their own situation.");
+  const preview = q.situation ?? [];
 
   // Mode precedence: query → cookie → GENUI_MODE env default.
   // The demo-mode cookie is honoured for staff only; a claimant always gets the default (live AI when keys exist).
@@ -62,13 +72,16 @@ export const GET = apiHandler(async (req: Request) => {
 
   let pins: ScreenPins;
   let description: string | undefined;
+  let situation: Situation;
   if (q.screen === "report") {
     pins = { screen: "report", pins: buildReportPins() };
+    situation = reportSituation(store, q.as ?? user.id, serverNow(), preview);
   } else {
     if (!q.claimId) throw new HttpError(400, "claimId is required for the track screen.");
     const claim = requireOwnerOrOfficer(user, store.getClaim(q.claimId));
     pins = { screen: "track", pins: buildPins(claim, store.getHistory(claim.id), serverNow()) };
     description = claim.description; // untrusted: only passed to the model inside a delimited data block
+    situation = trackSituation(store, claim, serverNow(), preview);
   }
-  return json(await getPlan({ screen: q.screen, needs, pins, mode, description }));
+  return json(await getPlan({ screen: q.screen, needs, pins, mode, description, situation }));
 });

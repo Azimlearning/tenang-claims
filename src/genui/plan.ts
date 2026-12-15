@@ -1,12 +1,14 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-05
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-05, AI_JOURNAL.md#J-17
  * Human review: — — (pending)
  */
 import { z } from "zod";
 import { extractNumbers, type Pins } from "../core/pins";
-import { t, type TextKey } from "../i18n/en";
+import { EMERGENCY_NUMBER, t, type TextKey } from "../i18n/en";
 import type { Needs } from "../core/types";
+import { DEMO_PHONE, FREE_LIMITS, FreeCardSlots, factWords, freeCardTexts, resolveFreeNodes, type PinSource } from "./freecard";
+import type { Situation } from "./situation";
 
 // SLOTS + PINS (D-06). The model returns a LayoutPlan: which vetted components, in what order, with
 // bounded slot values. It never writes markup and never decides facts. mergePins() overwrites every
@@ -14,7 +16,7 @@ import type { Needs } from "../core/types";
 
 export const CATALOG_IDS = [
   "StepCard", "CompactForm", "ClaimTracker", "HolderBadge", "DeadlineClock", "TowWarning", "BuddyTip",
-  "PhotoChecklist", "RouteExplainer", "CallMeCard",
+  "PhotoChecklist", "RouteExplainer", "CallMeCard", "PriorityAction", "FreeCard",
 ] as const;
 export type CatalogId = (typeof CATALOG_IDS)[number];
 
@@ -49,6 +51,10 @@ export const SLOT_SCHEMAS = {
   PhotoChecklist: z.object({ pictureHints: z.boolean().default(true) }),
   RouteExplainer: z.object({ depth: z.enum(["short", "detailed"]).default("short") }),
   CallMeCard: z.object({ show: z.boolean().default(true) }),
+  // The action itself (what, where it links) is chosen by code from the situation; the model only places and sizes it.
+  PriorityAction: z.object({ size: z.enum(["normal", "large"]).default("normal") }),
+  // Free generation from safe primitives (freecard.ts). Validated per card: a bad card is dropped, not the plan.
+  FreeCard: FreeCardSlots,
 } satisfies Record<CatalogId, z.ZodType>;
 
 export type Slots<C extends CatalogId> = z.infer<(typeof SLOT_SCHEMAS)[C]>;
@@ -129,6 +135,66 @@ export interface RenderPlan {
   pace: "one-step" | "compact";
   blocks: RenderBlock[];
   buddyLines: string[];
+  /** FreeCards that were dropped (bad shape, a blocked number, a fact word, over the limit). The rest of the plan stays. */
+  dropped?: DroppedCard[];
+}
+
+export interface DroppedCard {
+  title: string;
+  reason: string;
+  /** Number tokens or fact words the guard blocked, e.g. "50,000". */
+  blocked: string[];
+}
+
+// ---------------------------------------------------------------- priority action (code picks it, J-17)
+
+export interface PriorityActionPin {
+  kind: "emergency" | "policeReport" | "reply";
+  title: string;
+  body: string;
+  cta: string;
+  href: string;
+  urgent: boolean;
+  /** Pinned countdown for the police report, when there is one. */
+  countdown: string | null;
+}
+
+/**
+ * The one action that should come first, from the situation (facts in code). Never from the model.
+ * Order: someone hurt at the scene → police report due within hours → the officer asked a question.
+ */
+export function priorityActionFor(situation: Situation | undefined, sp: ScreenPins): PriorityActionPin | null {
+  if (!situation || situation.closed) return null;
+  if (situation.injured && (sp.screen === "report" || situation.atRoadside)) {
+    return { kind: "emergency", title: t("action.emergency.title"), body: t("action.emergency.body"), cta: t("action.emergency.cta"), href: `tel:${EMERGENCY_NUMBER}`, urgent: true, countdown: null };
+  }
+  if (sp.screen !== "track") return null;
+  if (situation.deadlineSoon) {
+    const d = sp.pins.deadlines.find((x) => x.key === "police");
+    if (d && !d.done) return { kind: "policeReport", title: t("action.police.title"), body: t("action.police.body"), cta: t("action.police.cta"), href: "#claim-actions", urgent: true, countdown: d.countdown };
+  }
+  if (situation.infoRequested) {
+    return { kind: "reply", title: t("action.reply.title"), body: t("action.reply.body"), cta: t("action.reply.cta"), href: "#claim-actions", urgent: false, countdown: null };
+  }
+  return null;
+}
+
+const pinSource = (sp: ScreenPins): PinSource => (sp.screen === "report" ? { screen: "report", ...sp.pins } : { screen: "track", ...sp.pins });
+
+/** Validate one FreeCard, guard its text, fill its pins. Returns the render slots, or why it was dropped. */
+export function checkFreeCard(raw: unknown, sp: ScreenPins): { ok: true; slots: Record<string, unknown> } | { ok: false; dropped: DroppedCard } {
+  const title = raw && typeof raw === "object" && typeof (raw as { title?: unknown }).title === "string" ? String((raw as { title: string }).title).slice(0, 60) : "Untitled card";
+  const parsed = FreeCardSlots.safeParse(raw ?? {});
+  if (!parsed.success) {
+    const i = parsed.error.issues[0];
+    return { ok: false, dropped: { title, reason: `bad shape: ${i?.path.join(".") || "card"} ${i?.message ?? ""}`.trim(), blocked: [] } };
+  }
+  const texts = freeCardTexts(parsed.data);
+  const guard = numberGuard(texts, sp.pins.numbers);
+  if (!guard.ok) return { ok: false, dropped: { title, reason: `number guard blocked: ${guard.extra.join(", ")}`, blocked: guard.extra } };
+  const words = factWords(texts);
+  if (words.length) return { ok: false, dropped: { title, reason: `fact words only a pin may say: ${words.join(", ")}`, blocked: words } };
+  return { ok: true, slots: { title: parsed.data.title, nodes: resolveFreeNodes(parsed.data.nodes, pinSource(sp)) } };
 }
 
 function pinnedFor(component: CatalogId, sp: ScreenPins, buddyLines: string[], slots: Record<string, unknown>): Record<string, unknown> | null {
@@ -151,7 +217,7 @@ function pinnedFor(component: CatalogId, sp: ScreenPins, buddyLines: string[], s
       case "RouteExplainer":
         return { rules: p.rules.map((r) => r.text) };
       case "CallMeCard":
-        return { phone: "03-0000 0000" }; // synthetic number (brief §6)
+        return { phone: DEMO_PHONE };
       default:
         return null; // ClaimTracker / HolderBadge make no sense before a claim exists
     }
@@ -176,7 +242,7 @@ function pinnedFor(component: CatalogId, sp: ScreenPins, buddyLines: string[], s
     case "RouteExplainer":
       return { rules: p.deadlines.map((d) => d.ruleText), legal: p.legal };
     case "CallMeCard":
-      return { phone: "03-0000 0000" };
+      return { phone: DEMO_PHONE };
     default:
       return null; // StepCard / CompactForm belong to the report screen
   }
@@ -187,9 +253,27 @@ function pinnedFor(component: CatalogId, sp: ScreenPins, buddyLines: string[], s
  * Text scale and pace come from the claimant's stated needs, so the model cannot shrink text
  * for someone who asked for big text. ASSUMED: needs win over the plan for these two fields.
  */
-export function mergePins(plan: LayoutPlan, sp: ScreenPins, needs: Needs): RenderPlan {
+export function mergePins(plan: LayoutPlan, sp: ScreenPins, needs: Needs, situation?: Situation): RenderPlan {
   const blocks: RenderBlock[] = [];
+  const dropped: DroppedCard[] = [];
+  const action = priorityActionFor(situation, sp);
   for (const b of plan.blocks) {
+    if (b.component === "FreeCard") {
+      if (blocks.filter((x) => x.component === "FreeCard").length >= FREE_LIMITS.perPlan) {
+        dropped.push({ title: String((b.slots as { title?: unknown })?.title ?? "Untitled card").slice(0, 60), reason: `more than ${FREE_LIMITS.perPlan} free cards`, blocked: [] });
+        continue;
+      }
+      const r = checkFreeCard(b.slots, sp);
+      if (r.ok) blocks.push({ component: "FreeCard", slots: r.slots });
+      else dropped.push(r.dropped);
+      continue;
+    }
+    if (b.component === "PriorityAction") {
+      const parsed = SLOT_SCHEMAS.PriorityAction.safeParse(b.slots ?? {});
+      if (!parsed.success) throw new Error(`Bad slots for PriorityAction: ${parsed.error.issues[0]?.message}`);
+      if (action && !blocks.some((x) => x.component === "PriorityAction")) blocks.push({ component: "PriorityAction", slots: { ...parsed.data, action } });
+      continue; // no action in this situation (or a second copy): nothing to show
+    }
     const parsed = SLOT_SCHEMAS[b.component].safeParse(b.slots ?? {});
     if (!parsed.success) throw new Error(`Bad slots for ${b.component}: ${parsed.error.issues[0]?.message}`);
     const slots = parsed.data as Record<string, unknown>;
@@ -202,11 +286,17 @@ export function mergePins(plan: LayoutPlan, sp: ScreenPins, needs: Needs): Rende
     }
     blocks.push({ component: b.component, slots: { ...slots, ...pinned } });
   }
+  // Code floor: when the situation has a priority action, it is always on the screen. The plan may place it;
+  // if the plan left it out, it goes first.
+  if (action && !blocks.some((x) => x.component === "PriorityAction")) {
+    blocks.unshift({ component: "PriorityAction", slots: { size: needs.oneStep || needs.bigText ? "large" : "normal", action } });
+  }
   return {
     textScale: needs.bigText ? "large" : plan.textScale,
     pace: needs.oneStep ? "one-step" : needs.hurry ? "compact" : plan.pace,
     blocks,
     buddyLines: plan.buddyLines,
+    ...(dropped.length ? { dropped } : {}),
   };
 }
 
@@ -228,9 +318,9 @@ export interface ResolvedPlan {
  * Validate a candidate plan (from the model or a replay fixture). On ANY failure fall back to the
  * persona preset and say why (D-06). The preset is trusted but still merged with pins.
  */
-export function resolvePlan(candidate: unknown, candidateSource: PlanSource, preset: LayoutPlan, sp: ScreenPins, needs: Needs): ResolvedPlan {
+export function resolvePlan(candidate: unknown, candidateSource: PlanSource, preset: LayoutPlan, sp: ScreenPins, needs: Needs, situation?: Situation): ResolvedPlan {
   const presetResult = (reason: string | null, blocked: string[] = []): ResolvedPlan => ({
-    plan: mergePins(preset, sp, needs),
+    plan: mergePins(preset, sp, needs, situation),
     source: "preset",
     badge: candidateSource === "preset" ? "Preset plan" : "Preset (AI unavailable)",
     blocked,
@@ -245,8 +335,10 @@ export function resolvePlan(candidate: unknown, candidateSource: PlanSource, pre
   if (!guard.ok) return presetResult(`number guard blocked: ${guard.extra.join(", ")}`, guard.extra);
 
   try {
-    const plan = mergePins(parsed.data, sp, needs);
-    return { plan, source: candidateSource, badge: candidateSource === "ai" ? "AI plan" : "Replayed plan", blocked: [], fallbackReason: null };
+    const plan = mergePins(parsed.data, sp, needs, situation);
+    // A FreeCard the guard dropped is listed (red chip), but the rest of the plan is kept.
+    const blocked = [...new Set((plan.dropped ?? []).flatMap((d) => d.blocked))];
+    return { plan, source: candidateSource, badge: candidateSource === "ai" ? "AI plan" : "Replayed plan", blocked, fallbackReason: null };
   } catch (e) {
     return presetResult(`invalid slots: ${(e as Error).message}`);
   }

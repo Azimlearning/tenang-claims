@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C, AI_JOURNAL.md#J-17
  * Human review: — — (pending)
  */
 import type { FieldId } from "../../genui/plan";
@@ -17,6 +17,23 @@ export const FIELD_META: Record<FieldId, { label: string; question: string; shor
   description: { label: "What happened, in your words", question: "Tell us what happened", short: "A few sentences.", detailed: "A few sentences in your own words is enough. Who, what and how.", error: "Please describe what happened." },
   estimate: { label: "Repair estimate in RM (optional)", question: "Do you have a repair estimate?", short: "Optional. Amount in RM.", detailed: "Optional. If a workshop gave you an amount, type it in RM. You can leave this empty.", error: "Use an amount like 1450 or 1,450.50." },
   photo: { label: "Photos (optional)", question: "Photos", short: "Optional.", detailed: "Optional.", error: "" },
+};
+
+/**
+ * Plain-words helper text (the "plain words" need, J-17): one short idea per sentence, everyday words, terms explained.
+ * Used instead of the short/detailed help when the person asked for plain words.
+ */
+export const PLAIN_HELP: Record<FieldId, string> = {
+  what: "Choose the picture or words that match. You can explain more later.",
+  when: "We put in the time now. If it happened earlier, change it.",
+  where: "Write the road name or a place near it. A guess is fine.",
+  plate: "This is the car number. It is on the front and back of the car.",
+  injured: "Was any person hurt? If yes, get help first. This form can wait.",
+  drivable: "Can the car still move safely on the road? If you do not know, say no.",
+  police: "Did you tell the police about the accident yet? It is fine if not yet.",
+  description: "Say what happened, like you would tell a friend. Who, what, how.",
+  estimate: "Did a car workshop tell you the price to fix it? You can leave this empty.",
+  photo: "You can add photos if you have them.",
 };
 
 /** Wizard order (spec): what, when, where, plate, injured, drivable, police, description, estimate, then review. */

@@ -221,3 +221,29 @@ describe("reassign (manager only)", () => {
     expect(open.some((c) => now - new Date(c.updatedAt).getTime() > 3 * 24 * HOUR_MS)).toBe(true);
   });
 });
+
+describe("photos (D-29)", () => {
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+  it("stores, lists and returns a photo for its claim only", () => {
+    const saved = store.addPhoto("TN-1001", "image/png", png, "aina");
+    if ("error" in saved) throw new Error(saved.error);
+    expect(store.listPhotos("TN-1001")).toHaveLength(1);
+    expect(store.getPhoto("TN-1001", saved.id)?.mime).toBe("image/png");
+    expect(store.getPhoto("TN-1002", saved.id)).toBeNull(); // a photo id never leaks across claims
+  });
+  it("refuses a 7th photo", () => {
+    for (let i = 0; i < 6; i++) expect("error" in store.addPhoto("TN-1001", "image/png", png, "aina")).toBe(false);
+    expect(store.addPhoto("TN-1001", "image/png", png, "aina")).toMatchObject({ error: expect.stringContaining("at most 6") });
+  });
+});
+
+describe("markUrgent (D-30)", () => {
+  const owner = { id: "aina", role: "claimant" as const };
+  it("only the owner, only while open; 'someone is hurt' raises the injured flag", () => {
+    const c = store.listClaims().find((x) => x.claimantId === "aina" && !x.injured && x.status !== "approved" && x.status !== "rejected")!;
+    expect(store.markUrgent(c.id, "stranded", null, { id: "ahmad", role: "claimant" })).toMatchObject({ ok: false, code: 403 });
+    expect(store.markUrgent(c.id, "stranded", null, { id: "meiling", role: "officer" })).toMatchObject({ ok: false, code: 403 });
+    const r = store.markUrgent(c.id, "someone_hurt", "My father feels faint", owner);
+    expect(r).toMatchObject({ ok: true, claim: { claimantUrgent: true, urgentReason: "someone_hurt", injured: true } });
+  });
+});

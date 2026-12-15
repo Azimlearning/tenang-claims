@@ -1,11 +1,12 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-14
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-14, AI_JOURNAL.md#J-17
  * Human review: — — (pending)
  */
-import { ChevronDown, Lightbulb, Lock, ShieldBan, Sparkles } from "lucide-react";
-import { COMPONENT_INFO, describeSlots, explainLayout, type PinnedFact, type PlanAudit } from "../../genui/explain";
-import type { RenderPlan } from "../../genui/plan";
+import { Blocks, ChevronDown, Lightbulb, Lock, Package, ShieldBan, Sparkles } from "lucide-react";
+import { COMPONENT_INFO, blockOrigin, describeSlots, explainLayout, type PinnedFact, type PlanAudit } from "../../genui/explain";
+import type { PlanSource, RenderPlan } from "../../genui/plan";
+import type { Situation } from "../../genui/situation";
 import type { Needs } from "../../core/types";
 import { Badge, cx } from "../ui/primitives";
 
@@ -39,12 +40,17 @@ const KEY_WORDS: Record<string, string> = {
 export interface GuardView {
   audit: PlanAudit;
   fallbackReason?: string | null;
+  /** The resolved plan, for FreeCards dropped on their own (the rest of the plan was kept). */
+  plan?: RenderPlan;
 }
 
 /** The red list of what the guard stopped. Renders nothing when the plan behaved. */
 export function GuardReport({ view, className }: { view: GuardView; className?: string }) {
   const { blocked, attempted } = view.audit;
-  if (blocked.length === 0 && attempted.length === 0) return null;
+  const cards = (view.audit.freeCards ?? []).filter((c) => !c.kept);
+  // Cards dropped from a plan that was otherwise kept (not already listed from the audit).
+  const kept = (view.plan?.dropped ?? []).filter((d) => !cards.some((c) => c.title === d.title));
+  if (blocked.length === 0 && attempted.length === 0 && cards.length === 0 && kept.length === 0) return null;
   return (
     <section aria-label="Blocked by the guard" className={cx("space-y-2 rounded-xl border-2 border-coral bg-coral/10 p-3 text-ink", className)}>
       <h3 className="flex items-center gap-2 font-bold">
@@ -56,6 +62,14 @@ export function GuardReport({ view, className }: { view: GuardView; className?: 
             <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-coral" />
             <span>
               <strong>Blocked:</strong> &lsquo;{b.shown}&rsquo; (not in this claim&apos;s facts)
+            </span>
+          </li>
+        ))}
+        {[...cards.map((c) => ({ title: c.title, reason: c.reason ?? "" })), ...kept].map((c, i) => (
+          <li key={`f-${c.title}-${i}`} className="flex gap-2">
+            <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-coral" />
+            <span>
+              <strong>Dropped free card:</strong> &ldquo;{c.title}&rdquo; <span className="text-muted">({c.reason})</span>
             </span>
           </li>
         ))}
@@ -80,6 +94,8 @@ export default function WhyLayout({
   sourceLabel,
   facts,
   guard,
+  situation,
+  source = "preset",
   className,
 }: {
   plan: RenderPlan;
@@ -87,10 +103,15 @@ export default function WhyLayout({
   sourceLabel: string;
   facts: PinnedFact[];
   guard: GuardView;
+  /** The situation the plan was made for: adds "It's late at night, so…" lines. */
+  situation?: Situation;
+  /** Where the plan came from: labels FreeCards as AI-written or hand-written. */
+  source?: PlanSource;
   className?: string;
 }) {
-  const { headline, reasons } = explainLayout(needs, plan);
-  const flagged = guard.audit.blocked.length + guard.audit.attempted.length > 0;
+  const { headline, reasons } = explainLayout(needs, plan, situation);
+  const droppedCards = (guard.audit.freeCards ?? []).filter((c) => !c.kept).length + (plan.dropped?.length ?? 0);
+  const flagged = guard.audit.blocked.length + guard.audit.attempted.length + droppedCards > 0;
   return (
     <details className={cx("group rounded-2xl border border-line bg-card text-ink shadow-sm", className)}>
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 rounded-2xl px-4 py-3 font-semibold outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea [&::-webkit-details-marker]:hidden">
@@ -116,7 +137,7 @@ export default function WhyLayout({
           </ul>
         </div>
 
-        <GuardReport view={guard} />
+        <GuardReport view={{ ...guard, plan }} />
 
         <div className="space-y-2">
           <h3 className="text-sm font-bold uppercase tracking-wider text-muted">On this screen, in order</h3>
@@ -131,6 +152,15 @@ export default function WhyLayout({
                   <span>
                     <strong>{COMPONENT_INFO[b.component].label}</strong>
                     <span className="text-muted"> · {COMPONENT_INFO[b.component].purpose}</span>
+                    <span
+                      className={cx(
+                        "ml-1 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 align-middle text-[11px] font-semibold",
+                        b.component === "FreeCard" ? "border border-dashed border-sea text-sea" : "bg-line/60 text-muted",
+                      )}
+                    >
+                      {b.component === "FreeCard" ? <Blocks aria-hidden size={11} /> : <Package aria-hidden size={11} />}
+                      {blockOrigin(b.component, source)}
+                    </span>
                     {detail && <span className="block text-xs text-muted">Chosen: {detail}</span>}
                   </span>
                 </li>

@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C, AI_JOURNAL.md#J-14
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C, AI_JOURNAL.md#J-14, AI_JOURNAL.md#J-17
  * Human review: — — (pending)
  */
 import Link from "next/link";
@@ -13,9 +13,14 @@ import { TERMINAL } from "../../../core/status";
 import { INCIDENT_LABEL } from "../../../core/types";
 import { getPlan } from "../../../genui/source";
 import { pinnedFactsFor } from "../../../genui/explain";
+import { priorityActionFor } from "../../../genui/plan";
+import { trackSituation } from "../../api/_lib/situation";
 import ClaimantActions from "../../../components/claimant/ClaimantActions";
 import { fmtDateTime } from "../../../components/claimant/format";
 import UrgencyCard from "../../../components/claimant/UrgencyCard";
+import PhotoGallery from "../../../components/claimant/PhotoGallery";
+import { UrgentButton } from "../../../components/claimant/SuperUrgent";
+import { PHOTO_LIMITS } from "../../../core/photos";
 import { currentGenuiMode } from "../../../components/genui/mode";
 import AdaptiveScreen from "../../../components/genui/AdaptiveScreen";
 import PinLock from "../../../components/genui/PinLock";
@@ -23,8 +28,10 @@ import { Badge, Card, STATUS_TONE, cx } from "../../../components/ui/primitives"
 
 // Adaptive tracker. Pins come from buildPins(); the plan only arranges them. The action area is rendered
 // OUTSIDE the plan so no plan can remove it. Owner or officer only.
-export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
+export default async function ClaimPage({ params, searchParams }: PageProps<"/claim/[id]">) {
   const { id } = await params;
+  const sp = await searchParams;
+  const photosFailed = Math.max(0, Math.min(6, Number(Array.isArray(sp.photosFailed) ? sp.photosFailed[0] : sp.photosFailed) || 0));
   const user = await currentUser();
   if (!user) redirect("/");
   const store = getStore();
@@ -36,14 +43,20 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
   const needs = owner?.needs ?? user.needs; // an officer previewing sees what the claimant sees
   const isOwner = user.id === claim.claimantId;
   const pins = buildPins(claim, store.getHistory(id), store.clock().now());
+  const situation = trackSituation(store, claim, store.clock().now());
   const resolved = await getPlan({
     screen: "track",
     needs,
     pins: { screen: "track", pins },
     mode: await currentGenuiMode(),
     description: claim.description,
+    situation,
   });
+  // The page may order and emphasise the real action buttons by situation (J-17); the plan never renders them.
+  const firstAction = priorityActionFor(situation, { screen: "track", pins });
+  const actionsFirst = firstAction && firstAction.kind !== "emergency";
   const closed = TERMINAL.includes(claim.status);
+  const photos = store.listPhotos(claim.id);
   const closing = [...pins.history].reverse().find((h) => h.to === pins.statusLabel);
   const planHasBuddy = resolved.plan.blocks.some((b) => b.component === "BuddyTip" && typeof b.slots.text === "string");
   const moodOverride = claim.status === "approved" ? "celebrate" : claim.status === "rejected" ? "sorry" : undefined;
@@ -62,15 +75,21 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
       </header>
 
       {isOwner && (
-        <ClaimantActions
-          claimId={claim.id}
-          status={claim.status}
-          openQuestion={pins.openQuestion}
-          officerName={claim.assigneeName}
-          policeReportFiled={claim.policeReportFiled}
-          closingReason={closing?.reason ?? null}
-          planHasBuddy={planHasBuddy}
-        />
+        <div
+          id="claim-actions"
+          className={cx("scroll-mt-24", actionsFirst && "space-y-2 rounded-2xl border-2 border-l-8 p-3", actionsFirst && (firstAction.urgent ? "border-coral bg-coral/5" : "border-sea bg-sea/5"))}
+        >
+          {actionsFirst && <p className="text-sm font-bold uppercase tracking-wider text-muted">Do this first: {firstAction.title}</p>}
+          <ClaimantActions
+            claimId={claim.id}
+            status={claim.status}
+            openQuestion={pins.openQuestion}
+            officerName={claim.assigneeName}
+            policeReportFiled={claim.policeReportFiled}
+            closingReason={closing?.reason ?? null}
+            planHasBuddy={planHasBuddy}
+          />
+        </div>
       )}
 
       <AdaptiveScreen
@@ -83,7 +102,23 @@ export default async function ClaimPage({ params }: PageProps<"/claim/[id]">) {
         canAdapt={isOwner && user.role === "claimant"}
       />
 
+      {isOwner && !closed && (
+        <UrgentButton claimId={claim.id} current={claim.claimantUrgent && claim.urgentReason ? { reason: claim.urgentReason, note: claim.urgentNote } : null} />
+      )}
       {isOwner && !closed && <UrgencyCard claim={claim} now={store.clock().now()} pinnedNumbers={pins.numbers} />}
+
+      {photosFailed > 0 && (
+        <p role="alert" className="rounded-xl border border-coral bg-coral/10 p-3">
+          Your claim was sent, but {photosFailed} photo{photosFailed > 1 ? "s" : ""} did not upload. You can add them below.
+        </p>
+      )}
+      <PhotoGallery
+        claimId={claim.id}
+        photos={photos}
+        notes={store.getPhotoNotes(claim.id)}
+        canUpload={isOwner && !closed}
+        remaining={PHOTO_LIMITS.maxPerClaim - photos.length}
+      />
 
       <Card className="space-y-3">
         <h2 className="text-lg font-semibold">Your report</h2>

@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C, AI_JOURNAL.md#J-14
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C, AI_JOURNAL.md#J-14, AI_JOURNAL.md#J-17
  * Human review: — — (pending)
  */
 "use client";
@@ -16,8 +16,10 @@ import CallMeCard from "./CallMeCard";
 import ClaimTracker from "./ClaimTracker";
 import CompactForm from "./CompactForm";
 import DeadlineClock from "./DeadlineClock";
+import FreeCard from "./FreeCard";
 import HolderBadge from "./HolderBadge";
 import PhotoChecklist from "./PhotoChecklist";
+import PriorityAction from "./PriorityAction";
 import RouteExplainer from "./RouteExplainer";
 import StepCard from "./StepCard";
 import TowWarning from "./TowWarning";
@@ -32,20 +34,22 @@ import { MOOD_STYLE, stackGap, type BlockProps, type RenderContext } from "./con
 
 const CATALOG: Record<CatalogId, ComponentType<BlockProps>> = {
   StepCard, CompactForm, ClaimTracker, HolderBadge, DeadlineClock, TowWarning, BuddyTip, PhotoChecklist, RouteExplainer, CallMeCard,
+  PriorityAction, FreeCard,
 };
 
 /** Stable key per block, so the SAME card keeps its identity when a new plan moves it (that is what animates). */
 function blockKeys(blocks: RenderBlock[]): string[] {
   const seen = new Map<string, number>();
   return blocks.map((b) => {
-    const base = b.component === "DeadlineClock" ? `${b.component}.${String(b.slots.which)}` : b.component;
+    const base =
+      b.component === "DeadlineClock" ? `${b.component}.${String(b.slots.which)}` : b.component === "FreeCard" ? `FreeCard.${String(b.slots.title)}` : b.component;
     const n = seen.get(base) ?? 0;
     seen.set(base, n + 1);
     return n === 0 ? base : `${base}.${n}`;
   });
 }
 
-type Renderable = Pick<ResolvedPlan, "plan" | "badge" | "blocked"> & Partial<Pick<ResolvedPlan, "fallbackReason">> & { sourceLabel?: string };
+type Renderable = Pick<ResolvedPlan, "plan" | "badge" | "blocked"> & Partial<Pick<ResolvedPlan, "fallbackReason" | "source">> & { sourceLabel?: string };
 
 export default function GenuiRenderer({ resolved, ctx, animate = false }: { resolved: Renderable; ctx: RenderContext; animate?: boolean }) {
   const { plan, badge, blocked } = resolved;
@@ -91,7 +95,7 @@ export default function GenuiRenderer({ resolved, ctx, animate = false }: { reso
                   exit={{ opacity: 0, scale: 0.94 }}
                   transition={{ type: "spring", stiffness: 260, damping: 28, delay: animate ? i * 0.06 : 0 }}
                 >
-                  <Component slots={block.slots} ctx={ctx} />
+                  <Component slots={block.slots} ctx={resolved.source ? { ...ctx, source: resolved.source } : ctx} />
                 </motion.div>
               );
             })}

@@ -155,6 +155,48 @@ Status: written 2026-12-15 before the event, amended the same day after the team
 - **Why:** User feedback 2026-12-15: the "GenUI mode" menu was confusing, and the wow factor is on-the-spot generation. With reasoning on, Nemotron took over 8 s and hit the hop timeout; with it off, a live layout took 2.4–3.8 s on the dev server (two runs).
 - **Trade-offs / rejected:** Anthropic first (faster and steadier, but paid; the team prefers the free model first). Free models rotate (A-07), so the Anthropic backup stays.
 
+### D-29 · Claim photos are stored and shown to the claim's readers
+
+- **Decision:** Photos picked on the report form are shrunk in the browser (longest side 1600 px, JPEG), uploaded after the claim is created, and stored in a `photos` table (BLOB). `POST /api/claims/[id]/photos`: owner only, open claims only, 2 MB and 6 photos at most, type decided by magic bytes (JPEG/PNG/WebP only). `GET …/photos/[photoId]`: owner, officer or manager, served with the sniffed type and `nosniff`. The claimant's tracker can add more photos; the officer and manager see them on the claim view.
+- **Why:** User bug report 2026-12-15: photos never appeared on either side; the form only previewed them locally.
+- **Trade-offs / rejected:** Files on disk (more moving parts for a demo). SVG and GIF refused (SVG can carry script). Re-encoding in the browser also drops metadata such as GPS.
+
+### D-30 · Claimant can mark a claim "super urgent"
+
+- **Decision:** On the report form (opt-in switch) or the tracker (button), the claimant picks a fixed reason (someone is hurt, stranded, blocking the road, other) and may add a 200-character note. It adds a reason "Marked super urgent by the claimant" worth 30 points to the one score (`urgencyScore`), so the claimant, officer queue and manager view all move together. "Someone is hurt" also raises the injured flag (raise-only, like the keyword net) and shows the pinned "call 999" line. Owner only, open claims only; the note is untrusted text shown as plain text.
+- **Why:** User request 2026-12-15.
+- **Trade-offs / rejected:** Forcing High for any urgent mark (easy to abuse; alone it is Medium, with any other reason High). Weight is ASSUMED (A-12).
+
+### D-31 · AI review assistant for officers: the AI suggests, the officer decides
+
+- **Decision:** "Review with AI" on the officer claim view: a checklist computed in code (police report, estimate, duplicate, injury, drivable, keywords, waiting time) plus an AI recommendation (approve / request info / reject / escalate) with reasons, questions and a draft reason. "Use this suggestion" only pre-fills the action form. Code caps: approve becomes escalate if injured or duplicate, request info if the police report is missing; reject always notes that a human writes the final reason. All model text passes `numberGuard` and a cover/payout filter. No DB writes. Hidden for managers.
+- **Why:** User request 2026-12-15: AI should help officers approve faster where suitable.
+- **Trade-offs / rejected:** Auto-approve (the AI never decides facts). A trained fraud-risk model was offered and declined by the user for now.
+
+### D-32 · AI-written status notifications
+
+- **Decision:** When an officer changes a status, the transition route queues (with `after()`) a short AI-written note to the claimant, matched to their stated needs. The status, the next step and any deadline come from code; the model only words them. Every body passes `numberGuard`; on failure or no key, a fixed template from `en.ts` is used. A bell in the header lists unread notes; marking read is owner-only.
+- **Why:** User request 2026-12-15 (chosen AI feature: status updates). Brief bonus list names status-change notifications.
+- **Trade-offs / rejected:** Email/SMS (no external services in the demo). Model-decided status text (status is pinned).
+
+### D-33 · AI looks at claim photos
+
+- **Decision:** After a photo upload, a vision call (same provider chain, 12 s) writes a short note: what is visible, damaged parts, and whether it looks like a vehicle. Notes are stored on the photo row and shown under each photo; code lists missing angles from the notes. The note is advice for the officer only; it never sets a status, amount or flag.
+- **Why:** User request 2026-12-15 (chosen AI feature: AI looks at photos).
+- **Trade-offs / rejected:** Damage cost estimates from photos (money is pinned; the AI never gives amounts).
+
+### D-34 · "Tell your story": speech or text to form fields
+
+- **Decision:** On the report form, the claimant speaks (browser speech recognition, Chrome/Edge) or types the story; `/api/claims/extract` asks the model for form fields. Code resolves relative times, drops plates and amounts not present in the story, and runs the keyword net raise-only, so "injured" is never lowered by the model. Filled fields are marked "Please check"; nothing is submitted without the claimant.
+- **Why:** User request 2026-12-15 (chosen AI feature: tell your story by voice).
+- **Trade-offs / rejected:** Server-side audio transcription (more cost and a paid API). Known quirk: the keyword net is not negation-aware ("nobody was injured" sets injured), on purpose.
+
+### D-35 · Ready-made profiles, situations and safe free-form AI cards
+
+- **Decision:** Five ready-made profiles (Standard, Senior-friendly, Busy professional, Plain words, Helping a family member) set stated needs; `plainWords` is an optional need that changes wording, not a persona. "Redesign for me" is a short skippable quiz. `situationFor()` derives the situation from code facts only (injured, not drivable, night, police report due soon, first claim, closed, info requested); quiz answers can add a preview-only situation, never saved. The situation reorders the layout and is passed to the AI. A `PriorityAction` card is chosen by code and always shown when it exists. The AI may add up to two `FreeCard`s built from safe primitives (heading, text, list, steps, callout, chips, icons, divider, pins filled by code); each passes `numberGuard` and a ban on status and promise words, and a failing card is dropped alone. "Why this layout?" is removed from claimant screens and kept on the staff compare page.
+- **Why:** User requests 2026-12-15: more visible GenUI, premade profiles (elderly, busy, less educated), a question-based redesign, actions that appear earlier by situation, remove "Why this layout?". Research notes in `docs/research/genui-situations.md`.
+- **Trade-offs / rejected:** Raw model HTML or JSX (unsafe). A "child" profile became "Helping a family member" (children do not file motor claims).
+
 ---
 
 ## Working assumptions (`ASSUMED:`)
@@ -183,6 +225,7 @@ These are illustrative demo rules, not insurer or actuarial rules. Mark them `//
 | ~~A-09~~ | ~~Rules allow bringing pre-written planning docs (no code) if disclosed~~ | **Superseded 2026-12-15 by C1** (D-14 amended): the team builds the real app before the event and brings it. The organisers' view is still unconfirmed; ask at the event and record the answer in TASKS.md |
 | A-10 | `docs/research.md` source is not in this folder; its statistics are unverified | At the event: copy `reports/Hackathon insurance problem insights.md`; verify any statistic before it goes on a slide (brief §11) |
 | A-11 | Priority bands: High ≥ 50 points, Medium 20–49, Low < 20 (injury alone is High); "stuck" means waiting over 3 days | Confirm with the team before the demo; change `BAND_THRESHOLDS` in `src/core/urgency.ts` |
+| A-12 | A claimant "super urgent" mark is worth 30 points (alone Medium, with any other reason High) | Confirm with the team; change `WEIGHTS.claimantUrgent` in `src/core/urgency.ts` |
 
 ---
 

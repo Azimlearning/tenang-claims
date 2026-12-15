@@ -13,6 +13,22 @@ Entry format:
 ```
 
 ---
+### 2026-12-15 — Photos, super urgent, AI review, AI notifications, photo notes, voice story, profiles and situations
+
+- **Changed:**
+  - Photos (D-29): `photos` table and store methods, `src/core/photos.ts`, `/api/claims/[id]/photos` (+ `[photoId]`), `PhotoGallery`, `PhotoGrid`, `PhotoUploader`, `photoUpload.ts`; report form uploads after create.
+  - Super urgent (D-30): claim columns, `markUrgent`, `/api/claims/[id]/urgent`, `SuperUrgent.tsx`, officer banner, `claimantUrgent` weight in `src/core/urgency.ts`.
+  - AI review (D-31): `src/ai/review.ts`, `/api/claims/[id]/review`, `AiReviewPanel.tsx`, `ClaimActions` prefill.
+  - Notifications (D-32): `src/ai/notify.ts`, `src/core/notifications.ts`, `src/server/notifyStatus.ts`, `/api/notifications` (+ `/read`), `NotificationBell.tsx`; transition route uses `after()`.
+  - Photo notes (D-33): `src/ai/vision.ts`, image input in `src/ai/providers.ts`, notes column on photos.
+  - Voice story (D-34): `src/ai/extract.ts`, `src/core/storyTime.ts`, `/api/claims/extract`, `TellYourStory.tsx`.
+  - Profiles and situations (D-35): `src/genui/profiles.ts`, `situation.ts`, `freecard.ts`, `FreeCard.tsx`, `PriorityAction.tsx`, `NeedsQuiz.tsx`, `ProfilePicker.tsx`, optional `plainWords` need; "Why this layout?" removed from claimant screens; `rogue.json` gains a FreeCard with a made-up amount.
+  - Docs: D-29–D-35, A-12, J-15–J-21, `docs/research/genui-situations.md`.
+- **Decided:** D-29 to D-35 (user requests 2026-12-15).
+- **Deviations:** the trained fraud-risk model was declined by the user for now. The "child" profile became "Helping a family member".
+- **Verified:** `npx tsc --noEmit` exit 0; `npx vitest run` 30 files, 323 tests passed. Live on `next dev` :3000 (before the last lane): photo upload 201 and view by owner/officer; super urgent moved TN-1002 to third in the queue; review route 200; vision note correct on a test image; notification bodies from OpenRouter; story extraction 2.5 s via OpenRouter; report screen live layout 1.92 s.
+- **Known issues / next steps:** microphone not tried in a real browser (needs Chrome/Edge). The keyword net is not negation-aware ("nobody was injured" sets injured). `src/db/seed.ts` does not set `plainWords` (reads as false).
+
 ### 2026-12-15 — Sign-in fixes: readable input text, usernames without the "u-" prefix
 
 - **Changed:** `src/components/claimant/LoginForm.tsx` (input text set to black, placeholder grey, because the dark theme made inputs white-on-white). Seed user ids renamed `u-ahmad`→`ahmad`, `u-aina`→`aina`, `u-meiling`→`meiling`, `u-daniel`→`daniel` in `src/db/seed.ts`, the tests (`src/auth/*.test.ts`, `src/core/status.test.ts`, `src/db/store.test.ts`), `src/genui/testkit.ts`, `src/app/demo/compare/page.tsx`, `e2e/happy-path.spec.ts`, and `README.md`. Display names are unchanged. Older changelog and plan entries keep the old ids as history.

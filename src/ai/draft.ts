@@ -55,7 +55,7 @@ export function buildDraftPrompt(kind: DraftKind, claim: Pick<Claim, "descriptio
 }
 
 // Code-side guard on the model's text (the model can never be trusted to follow "never").
-const COVER_OR_PAYOUT = /\b(covered|coverage|liable|liability|not at fault|at fault|will pay|we'll pay|payout|pay out|reimburs|compensat|guarantee|settlement)\b/i;
+export const COVER_OR_PAYOUT =/\b(covered|coverage|liable|liability|not at fault|at fault|will pay|we'll pay|payout|pay out|reimburs|compensat|guarantee|settlement)\b/i;
 
 /** True if the draft has any digit (so no amounts, dates or deadlines), or promises cover, fault or payment. */
 export function unsafeDraft(text: string): boolean {

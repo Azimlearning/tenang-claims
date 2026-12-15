@@ -7,6 +7,7 @@ import Link from "next/link";
 import { currentUser } from "../../auth/session";
 import { currentGenuiMode } from "../genui/mode";
 import Nyu from "../mascot/Nyu";
+import NotificationBell from "./NotificationBell";
 import { GenuiModeToggle, SignOutButton } from "./HeaderControls";
 import ThemeToggleServer from "./ThemeToggleServer";
 
@@ -49,6 +50,7 @@ export default async function Header() {
         )}
         <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
           <ThemeToggleServer />
+          {user?.role === "claimant" && <NotificationBell />}
           {/* Demo switch for staff only; claimants always get live AI layouts */}
           {user && user.role !== "claimant" && mode && <GenuiModeToggle mode={mode} />}
           {user ? (

@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C, AI_JOURNAL.md#J-14
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C, AI_JOURNAL.md#J-14, AI_JOURNAL.md#J-17
  * Human review: — — (pending)
  */
 "use client";
@@ -12,7 +12,7 @@ import type { FieldId } from "../../genui/plan";
 import { fmtDateTime, fromLocalInput } from "../claimant/format";
 import { Button, cx } from "../ui/primitives";
 import FieldControl from "./fields";
-import { FIELD_META, WIZARD_ORDER } from "./fieldMeta";
+import { FIELD_META, PLAIN_HELP, WIZARD_ORDER } from "./fieldMeta";
 import PinLock from "./PinLock";
 import { useReportForm, type FormValues } from "./reportForm";
 import { shell, type BlockProps } from "./context";
@@ -86,7 +86,7 @@ export default function StepCard({ slots, ctx }: BlockProps) {
           <p className="text-muted">
             {review
               ? "Everything looks right? You can change any answer before you send."
-              : `${gentle ? "No rush. " : ""}${detailed ? meta!.detailed : meta!.short}${required.includes(field) ? "" : " (Optional)"}`}
+              : `${gentle ? "No rush. " : ""}${ctx.plain ? PLAIN_HELP[field] : detailed ? meta!.detailed : meta!.short}${required.includes(field) ? "" : " (Optional)"}`}
           </p>
         </div>
 

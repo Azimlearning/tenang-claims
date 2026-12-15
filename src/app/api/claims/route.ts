@@ -8,7 +8,7 @@ import { z } from "zod";
 import { triageClaim } from "@/ai/triage";
 import { HttpError, requireRole } from "@/auth/guard";
 import { parseRinggitToSen } from "@/core/money";
-import { INCIDENT_KINDS } from "@/core/types";
+import { URGENT_REASONS, INCIDENT_KINDS } from "@/core/types";
 import { getStore } from "@/db/store";
 import { apiHandler, json, parseBody } from "@/server/http";
 import { serverNow } from "@/app/api/_lib/common";
@@ -24,6 +24,8 @@ const Body = z.object({
   drivable: z.boolean(),
   policeReportFiled: z.boolean(),
   estimate: z.string().trim().max(20).optional(),
+  /** D-30: optional "super urgent" marker from the report form. */
+  urgent: z.object({ reason: z.enum(URGENT_REASONS), note: z.string().trim().max(200).optional() }).optional(),
 });
 
 export const POST = apiHandler(async (req: Request) => {
@@ -45,6 +47,7 @@ export const POST = apiHandler(async (req: Request) => {
     {
       what: body.what, incidentAt: incident.toISOString(), location: body.location, description: body.description, plate: body.plate,
       injured: body.injured, drivable: body.drivable, policeReportFiled: body.policeReportFiled, estimatedSen,
+      urgent: body.urgent ? { reason: body.urgent.reason, note: body.urgent.note || null } : null,
     },
     user,
     now,

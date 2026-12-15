@@ -11,7 +11,10 @@ import { parseRinggitToSen } from "../../core/money";
 import type { FieldId } from "../../genui/plan";
 import { fromLocalInput } from "../claimant/format";
 import UrgencyPreview from "../claimant/UrgencyPreview";
+import { uploadPhoto } from "../claimant/photoUpload";
+import SuperUrgentToggle, { type UrgentChoice } from "../claimant/SuperUrgent";
 import { FIELD_META } from "./fieldMeta";
+import TellYourStory from "./TellYourStory";
 
 // One shared form state for whichever form block the plan chose (StepCard wizard or CompactForm). Submits to POST /api/claims.
 // Which fields are required comes from the block's pinned requiredFields, never from the model.
@@ -33,6 +36,9 @@ interface FormApi {
   submit: (required: FieldId[]) => Promise<void>;
   submitting: boolean;
   serverError: string | null;
+  /** Photos picked on the form (already shrunk). Uploaded right after the claim is created (D-29). */
+  photos: Blob[];
+  setPhotos: (photos: Blob[]) => void;
 }
 
 const Ctx = createContext<FormApi | null>(null);
@@ -54,6 +60,8 @@ export function ReportFormProvider({ defaultWhen, children }: { defaultWhen: str
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<Blob[]>([]);
+  const [urgent, setUrgent] = useState<UrgentChoice | null>(null);
 
   const set = useCallback((field: keyof FormValues, value: string) => {
     setValues((v) => ({ ...v, [field]: value }));
@@ -89,6 +97,7 @@ export function ReportFormProvider({ defaultWhen, children }: { defaultWhen: str
         drivable: values.drivable === "yes",
         policeReportFiled: values.police === "yes",
         ...(values.estimate.trim() ? { estimate: values.estimate.trim() } : {}),
+        ...(urgent ? { urgent: { reason: urgent.reason, ...(urgent.note.trim() ? { note: urgent.note.trim() } : {}) } } : {}),
       };
       try {
         const res = await fetch("/api/claims", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -98,15 +107,23 @@ export function ReportFormProvider({ defaultWhen, children }: { defaultWhen: str
           setSubmitting(false);
           return;
         }
-        router.push(`/claim/${data.claim.id}`);
+        // Photos go up one by one after the claim exists; a failed photo never blocks the claim itself.
+        let failed = 0;
+        for (const p of photos) if (await uploadPhoto(data.claim.id, p)) failed++;
+        router.push(`/claim/${data.claim.id}${failed ? `?photosFailed=${failed}` : ""}`);
       } catch {
         setServerError("We could not reach the server. Please try again.");
         setSubmitting(false);
       }
     },
-    [validate, values, router],
+    [validate, values, router, photos, urgent],
   );
 
-  const api = useMemo(() => ({ values, set, errors, validate, submit, submitting, serverError }), [values, set, errors, validate, submit, submitting, serverError]);
-  return <Ctx.Provider value={api}>{children}<UrgencyPreview injured={values.injured} drivable={values.drivable} police={values.police} when={values.when} /></Ctx.Provider>;
+  const api = useMemo(() => ({ values, set, errors, validate, submit, submitting, serverError, photos, setPhotos }), [values, set, errors, validate, submit, submitting, serverError, photos]);
+  return <Ctx.Provider value={api}>
+      <TellYourStory />
+      {children}
+      <SuperUrgentToggle value={urgent} onChange={setUrgent} />
+      <UrgencyPreview injured={values.injured} drivable={values.drivable} police={values.police} when={values.when} urgent={!!urgent} />
+    </Ctx.Provider>;
 }

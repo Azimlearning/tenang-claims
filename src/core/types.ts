@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-03
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-03, AI_JOURNAL.md#J-17
  * Human review: — — (pending)
  */
 import type { Role, Status } from "./status";
@@ -13,9 +13,26 @@ export interface Needs {
   oneStep: boolean;
   pictures: boolean;
   hurry: boolean;
+  /**
+   * Simpler wording: short sentences, terms explained (J-17). Optional so needs saved before it existed
+   * (and the seed) still read as "off". Not a persona of its own: a modifier for wording and helper text.
+   */
+  plainWords?: boolean;
 }
 
-export const DEFAULT_NEEDS: Needs = { bigText: false, oneStep: false, pictures: false, hurry: false };
+export const DEFAULT_NEEDS: Needs = { bigText: false, oneStep: false, pictures: false, hurry: false, plainWords: false };
+
+/** Every stated need, in display order. */
+export const NEED_KEYS = ["bigText", "oneStep", "pictures", "hurry", "plainWords"] as const satisfies readonly (keyof Needs)[];
+
+/** Fill in any need missing from stored or old data as "off". Unknown keys are dropped. */
+export function normalizeNeeds(raw: Partial<Record<keyof Needs, unknown>> | null | undefined): Needs {
+  const out = { ...DEFAULT_NEEDS };
+  for (const k of NEED_KEYS) out[k] = raw?.[k] === true;
+  return out;
+}
+
+export const sameNeeds = (a: Needs, b: Needs): boolean => NEED_KEYS.every((k) => Boolean(a[k]) === Boolean(b[k]));
 
 export interface User {
   id: string;
@@ -44,6 +61,16 @@ export interface AiHint {
   needsReview: boolean;
 }
 
+/** Why a claimant marks a claim super urgent (D-30). A fixed list, so it can be scored and shown safely. */
+export const URGENT_REASONS = ["someone_hurt", "stranded", "blocking_road", "other"] as const;
+export type UrgentReason = (typeof URGENT_REASONS)[number];
+export const URGENT_REASON_LABEL: Record<UrgentReason, string> = {
+  someone_hurt: "Someone is hurt",
+  stranded: "I am stranded and need help",
+  blocking_road: "My car is blocking the road",
+  other: "Something else is urgent",
+};
+
 export interface Claim {
   id: string;
   claimantId: string;
@@ -64,6 +91,12 @@ export interface Claim {
   keywordHits: string[];
   duplicateOf: string | null;
   aiHint: AiHint | null;
+  /** The claimant marked this claim super urgent (D-30). Raises the score; never decides anything. */
+  claimantUrgent: boolean;
+  urgentReason: UrgentReason | null;
+  /** Claimant's own words. Untrusted text: shown as plain text, never sent to a model outside a data block. */
+  urgentNote: string | null;
+  urgentAt: string | null;
   createdAt: string;
   /** Time of the last status change (drives the "waiting" urgency). */
   updatedAt: string;

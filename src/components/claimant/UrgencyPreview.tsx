@@ -17,7 +17,7 @@ import { fromLocalInput } from "./format";
 
 type YesNo = "" | "yes" | "no";
 
-export default function UrgencyPreview({ injured, drivable, police, when }: { injured: YesNo; drivable: YesNo; police: YesNo; when: string }) {
+export default function UrgencyPreview({ injured, drivable, police, when, urgent = false }: { injured: YesNo; drivable: YesNo; police: YesNo; when: string; urgent?: boolean }) {
   const [now] = useState(() => new Date());
   const incident = when ? new Date(fromLocalInput(when)) : now;
   const { score, reasons } = urgencyScore(
@@ -28,6 +28,7 @@ export default function UrgencyPreview({ injured, drivable, police, when }: { in
       policeReportFiled: police === "yes",
       incidentAt: Number.isNaN(incident.getTime()) ? now : incident,
       lastChangeAt: now,
+      claimantUrgent: urgent,
     },
     now,
   );

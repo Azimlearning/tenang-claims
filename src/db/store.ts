@@ -10,10 +10,12 @@ import { dirname } from "node:path";
 import { TERMINAL, checkTransition, type Actor, type Status } from "../core/status";
 import { scanKeywords, raiseFlags } from "../core/keywords";
 import { offsetClock, type Clock } from "../core/clock";
-import { DEFAULT_NEEDS, type AiHint, type Claim, type HistoryRow, type IncidentKind, type Needs, type User } from "../core/types";
+import { DEFAULT_NEEDS, type AiHint, type Claim, type HistoryRow, type IncidentKind, type Needs, type UrgentReason, type User } from "../core/types";
 import { seed } from "./seed";
 import { chainHash, GENESIS, LEGACY } from "../core/chain";
 import { hashPassword } from "../auth/password";
+import { PHOTO_LIMITS, type PhotoMeta, type PhotoMime, type PhotoNote } from "../core/photos";
+import type { Notification, NotificationSource } from "../core/notifications";
 
 // Repository over node:sqlite (D-02). changeStatus() writes the claim row + a history row in ONE transaction (D-05).
 // All SQL uses ? parameters — never string-built from user input.
@@ -36,6 +38,10 @@ CREATE TABLE IF NOT EXISTS history (
   kind TEXT NOT NULL DEFAULT 'status' CHECK (kind IN ('status','reassign'))
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS photos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, claim_id TEXT NOT NULL REFERENCES claims(id), mime TEXT NOT NULL,
+  bytes INTEGER NOT NULL, data BLOB NOT NULL, uploaded_by TEXT NOT NULL, at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS auth_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL, user_id TEXT,
   event TEXT NOT NULL CHECK (event IN ('login_ok','login_failed')), at TEXT NOT NULL,
@@ -65,6 +71,14 @@ export class Store {
     this.ensureColumn("users", "password_hash", "TEXT");
     this.ensureColumn("history", "prev_hash", "TEXT");
     this.ensureColumn("history", "row_hash", "TEXT");
+    // D-30: claimant "super urgent" flag.
+    this.ensureColumn("claims", "claimant_urgent", "INTEGER NOT NULL DEFAULT 0");
+    this.ensureColumn("claims", "urgent_reason", "TEXT");
+    this.ensureColumn("claims", "urgent_note", "TEXT");
+    this.ensureColumn("claims", "urgent_at", "TEXT");
+    // D-33: AI photo notes (JSON of a PhotoNote; NULL until the model has answered).
+    this.ensureColumn("photos", "ai_note_json", "TEXT");
+    this.initNotifications(); // D-32
   }
 
   private ensureColumn(table: string, column: string, type: string): void {
@@ -237,6 +251,10 @@ export class Store {
       keywordHits: JSON.parse(String(r.keyword_hits_json || "[]")),
       duplicateOf: (r.duplicate_of as string) ?? null,
       aiHint: r.ai_hint_json ? (JSON.parse(String(r.ai_hint_json)) as AiHint) : null,
+      claimantUrgent: !!r.claimant_urgent,
+      urgentReason: (r.urgent_reason as UrgentReason) ?? null,
+      urgentNote: (r.urgent_note as string) ?? null,
+      urgentAt: (r.urgent_at as string) ?? null,
       createdAt: String(r.created_at),
       updatedAt: String(r.updated_at),
     };
@@ -294,6 +312,7 @@ export class Store {
     input: {
       what: IncidentKind; incidentAt: string; location: string; description: string; plate: string;
       injured: boolean; drivable: boolean; policeReportFiled: boolean; estimatedSen: number | null;
+      urgent?: { reason: UrgentReason; note: string | null } | null;
     },
     claimant: User,
     now: Date,
@@ -315,6 +334,7 @@ export class Store {
           flags.injured ? 1 : 0, flags.drivable ? 1 : 0, input.policeReportFiled ? 1 : 0, input.estimatedSen,
           JSON.stringify(kw.matched), dup, ts, ts);
       this.appendHistory(claimId, claimant.id, null, "submitted", "Claim reported", ts);
+      if (input.urgent) this.writeUrgent(claimId, input.urgent.reason, input.urgent.note, ts);
       return this.getClaim(claimId)!;
     });
   }
@@ -381,6 +401,132 @@ export class Store {
   }
   setClaimStateRaw(claimId: string, status: Status, assigneeId: string | null, updatedAt: string): void {
     this.db.prepare("UPDATE claims SET status = ?, assignee_id = ?, updated_at = ? WHERE id = ?").run(status, assigneeId, updatedAt, claimId);
+  }
+
+  // ------------------------------------------------------------ super urgent (D-30)
+
+  private writeUrgent(claimId: string, reason: UrgentReason, note: string | null, at: string): void {
+    // "Someone is hurt" raises the injured flag, like the keyword safety net: raise-only, never lowers.
+    this.db
+      .prepare(
+        `UPDATE claims SET claimant_urgent = 1, urgent_reason = ?, urgent_note = ?, urgent_at = ?,
+         injured = CASE WHEN ? = 'someone_hurt' THEN 1 ELSE injured END WHERE id = ?`,
+      )
+      .run(reason, note, at, reason, claimId);
+  }
+
+  /** The claim's owner marks an open claim super urgent. */
+  markUrgent(claimId: string, reason: UrgentReason, note: string | null, actor: Actor):
+    | { ok: true; claim: Claim }
+    | { ok: false; code: 403 | 404 | 409; message: string } {
+    return this.tx(() => {
+      const claim = this.getClaim(claimId);
+      if (!claim) return { ok: false as const, code: 404 as const, message: "Claim not found." };
+      if (actor.role !== "claimant" || claim.claimantId !== actor.id) return { ok: false as const, code: 403 as const, message: "Only the person who made the claim can mark it urgent." };
+      if (TERMINAL.includes(claim.status)) return { ok: false as const, code: 409 as const, message: "This claim is closed." };
+      this.writeUrgent(claimId, reason, note, this.clock().now().toISOString());
+      return { ok: true as const, claim: this.getClaim(claimId)! };
+    });
+  }
+
+  // ------------------------------------------------------------ photos (D-29)
+
+  /** Store one photo. The caller has already checked owner, type (magic bytes) and size. */
+  addPhoto(claimId: string, mime: PhotoMime, data: Uint8Array, uploadedBy: string): PhotoMeta | { error: string } {
+    return this.tx(() => {
+      const n = (this.db.prepare("SELECT COUNT(*) AS n FROM photos WHERE claim_id = ?").get(claimId) as Row).n as number;
+      if (n >= PHOTO_LIMITS.maxPerClaim) return { error: `A claim can have at most ${PHOTO_LIMITS.maxPerClaim} photos.` };
+      const at = this.clock().now().toISOString();
+      const r = this.db
+        .prepare("INSERT INTO photos (claim_id, mime, bytes, data, uploaded_by, at) VALUES (?, ?, ?, ?, ?, ?)")
+        .run(claimId, mime, data.byteLength, data, uploadedBy, at);
+      return { id: Number(r.lastInsertRowid), claimId, mime, bytes: data.byteLength, uploadedBy, at };
+    });
+  }
+
+  listPhotos(claimId: string): PhotoMeta[] {
+    const rows = this.db.prepare("SELECT id, claim_id, mime, bytes, uploaded_by, at FROM photos WHERE claim_id = ? ORDER BY id").all(claimId) as Row[];
+    return rows.map((r) => ({
+      id: Number(r.id), claimId: String(r.claim_id), mime: r.mime as PhotoMime, bytes: Number(r.bytes),
+      uploadedBy: String(r.uploaded_by), at: String(r.at),
+    }));
+  }
+
+  getPhoto(claimId: string, photoId: number): { mime: PhotoMime; data: Uint8Array } | null {
+    const r = this.db.prepare("SELECT mime, data FROM photos WHERE claim_id = ? AND id = ?").get(claimId, photoId) as Row | undefined;
+    return r ? { mime: r.mime as PhotoMime, data: r.data as Uint8Array } : null;
+  }
+
+  // ------------------------------------------------------------ notifications (D-32)
+  // Status updates for the claimant. Every read and write is scoped to user_id, so nobody sees or clears another person's.
+
+  private initNotifications(): void {
+    this.db.exec(`CREATE TABLE IF NOT EXISTS notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL REFERENCES users(id), claim_id TEXT NOT NULL REFERENCES claims(id),
+      kind TEXT NOT NULL DEFAULT 'status' CHECK (kind IN ('status')), title TEXT NOT NULL, body TEXT NOT NULL, quote TEXT,
+      source TEXT NOT NULL CHECK (source IN ('openrouter','anthropic','template')), created_at TEXT NOT NULL, read_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS notifications_user ON notifications (user_id, id)`);
+  }
+
+  private toNotification(r: Row): Notification {
+    return {
+      id: Number(r.id), userId: String(r.user_id), claimId: String(r.claim_id), kind: "status", title: String(r.title), body: String(r.body),
+      quote: (r.quote as string) ?? null, source: r.source as NotificationSource, createdAt: String(r.created_at), readAt: (r.read_at as string) ?? null,
+    };
+  }
+
+  /** Add a notification for the claim's own claimant. Returns null if the claim is missing or belongs to someone else. */
+  addNotification(n: { userId: string; claimId: string; title: string; body: string; quote?: string | null; source: NotificationSource }): Notification | null {
+    const claim = this.getClaim(n.claimId);
+    if (!claim || claim.claimantId !== n.userId) return null;
+    const at = this.clock().now().toISOString();
+    const r = this.db
+      .prepare("INSERT INTO notifications (user_id, claim_id, kind, title, body, quote, source, created_at) VALUES (?, ?, 'status', ?, ?, ?, ?, ?)")
+      .run(n.userId, n.claimId, n.title, n.body, n.quote ?? null, n.source, at);
+    return { id: Number(r.lastInsertRowid), userId: n.userId, claimId: n.claimId, kind: "status", title: n.title, body: n.body, quote: n.quote ?? null, source: n.source, createdAt: at, readAt: null };
+  }
+
+  /** This user's newest notifications first. */
+  listNotifications(userId: string, limit = 20): Notification[] {
+    const cap = Math.max(1, Math.min(100, Math.trunc(limit) || 20));
+    return (this.db.prepare("SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT ?").all(userId, cap) as Row[]).map((r) => this.toNotification(r));
+  }
+
+  unreadCount(userId: string): number {
+    return Number((this.db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL").get(userId) as Row).n);
+  }
+
+  /** Mark some (or all) of this user's notifications read. Ids that belong to someone else are ignored. Returns how many changed. */
+  markRead(userId: string, which: number[] | "all"): number {
+    const at = this.clock().now().toISOString();
+    if (which === "all") {
+      return Number(this.db.prepare("UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL").run(at, userId).changes);
+    }
+    return this.tx(() => {
+      const stmt = this.db.prepare("UPDATE notifications SET read_at = ? WHERE user_id = ? AND id = ? AND read_at IS NULL");
+      return which.reduce((sum, id) => sum + Number(stmt.run(at, userId, id).changes), 0);
+    });
+  }
+
+  /** Save the AI note for one photo (D-33). Returns false if the photo is not on that claim. */
+  setPhotoNote(claimId: string, photoId: number, note: PhotoNote): boolean {
+    const r = this.db.prepare("UPDATE photos SET ai_note_json = ? WHERE claim_id = ? AND id = ?").run(JSON.stringify(note), claimId, photoId);
+    return Number(r.changes) > 0;
+  }
+
+  /** AI notes by photo id. A photo with no note yet maps to null (still pending). */
+  getPhotoNotes(claimId: string): Record<number, PhotoNote | null> {
+    const rows = this.db.prepare("SELECT id, ai_note_json FROM photos WHERE claim_id = ? ORDER BY id").all(claimId) as Row[];
+    const out: Record<number, PhotoNote | null> = {};
+    for (const r of rows) {
+      let note: PhotoNote | null = null;
+      if (typeof r.ai_note_json === "string") {
+        try { note = JSON.parse(r.ai_note_json) as PhotoNote; } catch { note = null; }
+      }
+      out[Number(r.id)] = note;
+    }
+    return out;
   }
 
   isEmpty(): boolean {
