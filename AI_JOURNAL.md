@@ -124,3 +124,10 @@ Decision: cover choice first; four home types plus "other"; address replaces pla
 Why (in our words): —
 Commit: —
 
+## J-17 · — · P6
+Asked: "Buy policy" page for vehicle or property with covers and a dummy total and monthly payment; policy details page; claims limited by the policy and its insured amount (team, chat, 2026-12-15) *(paraphrase)*
+AI gave: pure policy rules in `src/core/policy.ts`, a `policies` table, POST `/api/policies`, the claim check in `POST /api/claims`, buy, list and detail pages, D-31 (ADR)
+Decision: server computes every total; a claim needs an active policy that covers the incident and an estimate at or below its insured amount
+Why (in our words): —
+Commit: —
+

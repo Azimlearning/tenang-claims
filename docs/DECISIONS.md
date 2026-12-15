@@ -195,6 +195,13 @@ These are illustrative demo rules, not insurer or actuarial rules. Mark them `//
 
 ---
 
+### D-31 · Dummy policies: buy a car or home policy, and claims are limited by it
+
+- **Decision:** Claimants buy a dummy policy from `/policy/buy`: pick Vehicle or Property, then pick covers. The insured total and monthly payment are computed on the server from fixed tables in `src/core/policy.ts` (car base RM 100,000 / RM 120 a month; home base RM 500,000 / RM 150). A claim now needs an active policy for its line that covers the incident, and the repair estimate may not exceed that policy's insured amount. Each policy has its own page under `/policies`.
+- **Why:** The team wants the demo to show cover limits. Pricing on the server means the browser can never set a price.
+- **Trade-offs / rejected:** Real rating or premiums (rejected: invented numbers only). Checking the limit in the browser (rejected: the server must enforce it). "Other" incidents need only an active policy, since no cover name fits them.
+- **Why (in our words): —**
+
 ## Working assumptions (`ASSUMED:`)
 
 Not decisions — guesses made to keep moving. Each one must be confirmed or killed before anything load-bearing is built on it. When one is resolved, delete it here and write a real ADR above.

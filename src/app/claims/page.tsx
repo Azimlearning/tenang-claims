@@ -25,9 +25,17 @@ export default async function ClaimsPage() {
     <div className={cx("mx-auto max-w-3xl space-y-6", user.needs.bigText && "text-scale-large")}>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold tracking-tight">My claims</h1>
-        <Link href="/claim/new" className="inline-flex items-center rounded-xl bg-sea px-5 py-3 font-semibold text-white hover:bg-sea-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea">
-          Report an accident
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/policy/buy" className="inline-flex items-center rounded-xl border-2 border-sea px-4 py-3 font-semibold text-sea hover:bg-sea/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea">
+            Buy policy
+          </Link>
+          <Link href="/policies" className="inline-flex items-center rounded-xl border-2 border-sea px-4 py-3 font-semibold text-sea hover:bg-sea/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea">
+            My policies
+          </Link>
+          <Link href="/claim/new" className="inline-flex items-center rounded-xl bg-sea px-5 py-3 font-semibold text-white hover:bg-sea-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sea">
+            Report an accident
+          </Link>
+        </div>
       </header>
       {claims.length === 0 ? (
         <Card><p>You have no claims yet. If something has happened, use &ldquo;Report an accident&rdquo;.</p></Card>

@@ -10,6 +10,7 @@ import { dirname } from "node:path";
 import { TERMINAL, checkTransition, type Actor, type Status } from "../core/status";
 import { scanKeywords, raiseFlags } from "../core/keywords";
 import { offsetClock, type Clock } from "../core/clock";
+import { type Policy } from "../core/policy";
 import { DEFAULT_NEEDS, type AiHint, type Claim, type HistoryRow, type IncidentKind, type Line, type Needs, type User } from "../core/types";
 import { seed } from "./seed";
 import { chainHash, GENESIS, LEGACY } from "../core/chain";
@@ -37,6 +38,11 @@ CREATE TABLE IF NOT EXISTS history (
   kind TEXT NOT NULL DEFAULT 'status' CHECK (kind IN ('status','reassign'))
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS policies (
+  id TEXT PRIMARY KEY, claimant_id TEXT NOT NULL REFERENCES users(id), line TEXT NOT NULL CHECK (line IN ('vehicle','property')),
+  cover_ids_json TEXT NOT NULL, sum_insured_sen INTEGER NOT NULL, monthly_sen INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active', starts_at TEXT NOT NULL, created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS auth_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL, user_id TEXT,
   event TEXT NOT NULL CHECK (event IN ('login_ok','login_failed')), at TEXT NOT NULL,
@@ -255,6 +261,35 @@ export class Store {
   listClaims(): Claim[] {
     return (this.db.prepare(`${Store.SELECT} ORDER BY c.created_at DESC`).all() as Row[]).map((r) => this.toClaim(r));
   }
+  /** Dummy policies (D-31). Ids run PL-2001, PL-2002, … */
+  createPolicy(input: { claimantId: string; line: Line; coverIds: string[]; sumInsuredSen: number; monthlySen: number }, now: Date): Policy {
+    const n = Number((this.db.prepare("SELECT COUNT(*) AS n FROM policies").get() as Row).n);
+    const id = `PL-${2001 + n}`;
+    const ts = now.toISOString();
+    this.db.prepare(
+      `INSERT INTO policies (id, claimant_id, line, cover_ids_json, sum_insured_sen, monthly_sen, status, starts_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
+    ).run(id, input.claimantId, input.line, JSON.stringify(input.coverIds), input.sumInsuredSen, input.monthlySen, ts, ts);
+    return this.getPolicy(id)!;
+  }
+
+  private toPolicy(r: Row): Policy {
+    return {
+      id: String(r.id), claimantId: String(r.claimant_id), line: r.line as Line, coverIds: JSON.parse(String(r.cover_ids_json)) as string[],
+      sumInsuredSen: Number(r.sum_insured_sen), monthlySen: Number(r.monthly_sen), status: "active",
+      startsAt: String(r.starts_at), createdAt: String(r.created_at),
+    };
+  }
+
+  getPolicy(id: string): Policy | null {
+    const r = this.db.prepare("SELECT * FROM policies WHERE id = ?").get(id) as Row | undefined;
+    return r ? this.toPolicy(r) : null;
+  }
+
+  listPoliciesFor(claimantId: string): Policy[] {
+    return (this.db.prepare("SELECT * FROM policies WHERE claimant_id = ? ORDER BY created_at, id").all(claimantId) as Row[]).map((r) => this.toPolicy(r));
+  }
+
   listClaimsFor(claimantId: string): Claim[] {
     return (this.db.prepare(`${Store.SELECT} WHERE c.claimant_id = ? ORDER BY c.created_at DESC`).all(claimantId) as Row[]).map((r) => this.toClaim(r));
   }

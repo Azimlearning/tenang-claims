@@ -82,6 +82,7 @@ Plans: `docs/plans/` · how-to: `docs/execution/` (same filenames).
 | 0.10 | `core/status.ts` table tests | P2 | 0:20–0:40 | ✅ `src/core/status.test.ts`: 39 passing (2026-12-15) |
 | 0.11 | node:sqlite spike | P2 | 0:25–0:30 | 🔶 works in plain Node 24.11 (ExperimentalWarning); route-handler check pending (A-06) |
 | 0.12 | Layout shell, sign-in picker, route stubs | P3 | 0:28–0:40 | 🔶 pages and layout present under `src/app`; not run (picker replaced by password sign-in in P4, D-23) |
+| P6 | Dummy policies: buy, view, claim limit (D-31) | team, 2026-12-15 | — | 🔶 code, unit tests and live API checks done; not yet reviewed by a teammate |
 | P5 | Home (property) cover beside car cover (D-30): cover choice, four home incident types, address, home rules PENDING REVIEW | team, 2026-12-15 | — | 🔶 code, unit tests and live API checks done; home rules and documents not yet approved by a teammate; Playwright e2e not run in the sandbox |
 | P4 | Password sign-in (D-23) and hash chain on history and logins (D-24) | team, 2026-12-15 | — | 🔶 code, unit tests and live API checks done; `npm run build` blocked in the sandbox by Google Fonts (see changelog) |
 | Notifications | Status-change emails (D-29) | Afif2473, 2026-12-15 | — | 🔶 code, unit tests and live run against a local SMTP server done; real Mailtrap inbox not yet checked |

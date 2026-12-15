@@ -20,6 +20,13 @@ Entry format:
 - **Deviations:** the plan and execution docs were written after the code; the plan itself was approved in the session first. No email status in the UI (optional in the plan, not built).
 - **Verified:** after merging main (`6388104`): `npx vitest run` 25 files, 298 tests passed; `npm run typecheck` exit 0; `npm run lint` exit 0. Before that merge, live on `next dev` with a temporary database and a local test SMTP server: report, take on, request info, answer, reassign and approve sent 6 emails to the right people; Submitted to Approved returned 409 and sent none; with the mail server stopped, a new claim was still accepted and its email was marked `failed`.
 - **Known issues / next steps:** not yet checked against a real Mailtrap inbox. `npm run build` and the e2e test were not run.
+### 2026-12-15 — P6: dummy policies and claim limits (D-31)
+
+- **Changed:** `src/core/policy.ts` (new, pure: products, `quote`, `checkClaimAgainstPolicies`) and `src/core/policy.test.ts` (12 tests); `src/db/store.ts` (`policies` table, `createPolicy`, `getPolicy`, `listPoliciesFor`); `src/db/seed.ts` (four dummy policies: Aina car and home, Ahmad car and home); `src/app/api/claims/route.ts` (claim check before create); `src/app/api/policies/route.ts` (new POST); pages `src/app/policy/buy/page.tsx`, `src/app/policies/page.tsx`, `src/app/policies/[id]/page.tsx`; `src/components/policy/PolicyBuilder.tsx`; `src/app/claims/page.tsx` ("Buy policy" and "My policies" buttons); `src/i18n/en.ts` (`policy.fake`).
+- **Decided:** D-31. Car cover: RM 100,000 base plus collision RM 50,000, theft RM 30,000, windscreen RM 20,000 → RM 200,000 insured and RM 300 a month with every cover. Home cover: RM 500,000 base plus break-in RM 100,000, fire RM 300,000, flood RM 150,000, storm RM 100,000.
+- **Verified:** `npx vitest run` 27 files, 319 tests passed (307 + 12 new). Live check on a scratch database (`next dev` on port 3301): `/policy/buy`, `?line=vehicle`, `?line=property`, `/policies` and `/claims` all 200. Buying all car covers → 201 and `sumInsuredSen` 20000000, `monthlySen` 30000 (RM 200,000 / RM 300). A tampered cover id → 400. An estimate above the insured amount → 400 "more than your insured amount of RM 200,000.00". An estimate within it → 201. Another claimant's policy page → 404.
+- **Known issues / next steps:** The report form does not show the limit before submit (the server refuses it after). A claim with no estimate skips the amount check. Dummy numbers only; a teammate should review the prices in `src/core/policy.ts`. No cancellation or renewal.
+
 ### 2026-12-15 — P5 built: home (property) cover beside car cover (D-30)
 
 - **Changed:**

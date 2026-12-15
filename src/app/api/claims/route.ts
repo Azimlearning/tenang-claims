@@ -8,6 +8,7 @@ import { z } from "zod";
 import { triageClaim } from "@/ai/triage";
 import { HttpError, requireRole } from "@/auth/guard";
 import { parseRinggitToSen } from "@/core/money";
+import { checkClaimAgainstPolicies } from "@/core/policy";
 import { INCIDENT_KINDS, LINES, kindsFor } from "@/core/types";
 import { getStore } from "@/db/store";
 import { apiHandler, json, parseBody } from "@/server/http";
@@ -52,6 +53,10 @@ export const POST = apiHandler(async (req: Request) => {
   }
 
   const store = getStore();
+  // D-31: a claim needs an active policy that covers the incident, and the estimate may not exceed its insured amount.
+  const check = checkClaimAgainstPolicies(store.listPoliciesFor(user.id), body.line, body.what, estimatedSen);
+  if (!check.ok) throw new HttpError(400, check.message);
+
   const claim = store.createClaim(
     {
       line: body.line, what: body.what, incidentAt: incident.toISOString(), location: body.location, description: body.description,

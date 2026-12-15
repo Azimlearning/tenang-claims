@@ -7,6 +7,7 @@ import type { Store } from "./store";
 import type { IncidentKind, Line, User } from "../core/types";
 import type { Status } from "../core/status";
 import { HOUR_MS } from "../core/clock";
+import { quote } from "../core/policy";
 
 // 14 fictional claims (12 car, 2 home) across all statuses, 2 claimants, 2 officers, 1 manager (docs/BRIEF.md §5).
 // History is created through changeStatus(), so even seed data obeys the transition table.
@@ -163,4 +164,15 @@ export function seed(store: Store, now: Date): void {
       if (!r.ok) throw new Error(`Seed move refused for ${claim.id}: ${r.message}`);
     }
   });
+
+  // Dummy policies (D-31) so the demo claimants are covered: Aina has a car cover (collision, theft) and a home cover
+  // (break-in, fire); Ahmad has every cover on both.
+  const policy = (claimantId: string, line: Line, coverIds: string[]) => {
+    const q = quote(line, coverIds)!;
+    store.createPolicy({ claimantId, line, coverIds, sumInsuredSen: q.sumInsuredSen, monthlySen: q.monthlySen }, now);
+  };
+  policy("aina", "vehicle", ["collision", "theft"]);
+  policy("aina", "property", ["break_in", "fire"]);
+  policy("ahmad", "vehicle", ["collision", "theft", "windscreen"]);
+  policy("ahmad", "property", ["break_in", "fire", "water", "storm"]);
 }

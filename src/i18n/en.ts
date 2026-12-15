@@ -48,6 +48,8 @@ export const TEXT = {
   "docs.home.photos": "Photos of the damage",
   "docs.home.proof": "Receipts or proof of what was lost or damaged",
   "docs.home.access": "Date and time you found the damage",
+  // Dummy policies (D-31). Nothing here is real insurance.
+  "policy.fake": "Dummy policy for this demo. The sums and prices are invented, and nothing here confirms cover or a payout.",
 } as const;
 
 export type TextKey = keyof typeof TEXT;
