@@ -215,13 +215,14 @@ Canonical one-line list. Load-bearing entries are expanded as ADRs in [DECISIONS
 | D-26 | Manager role: team dashboard, escalation list, reassign with reason; never approves or rejects | User request 2026-12-15 |
 | D-27 | Light/dark toggle, default light, remembered in a cookie | User request 2026-12-15 |
 | D-28 | Live AI screen layouts by default; mode switch only for staff, in plain words; OpenRouter Nemotron first with reasoning off, Anthropic backup | User feedback 2026-12-15 |
-| D-29 | Claim photos: shrunk in the browser, uploaded after create, stored in SQLite; owner uploads, owner/officer/manager view; type by magic bytes | User bug report 2026-12-15 |
+| D-29 | Status-change emails: outbox table, sent after the response to the Mailtrap sandbox; logged if no credentials | Official bonus item; a mail outage never affects a claim |
 | D-30 | Claimant "super urgent" mark with a fixed reason; +30 to the one score; "someone is hurt" raises injured | User request 2026-12-15 |
 | D-31 | AI review assistant for officers: checklist in code + AI recommendation; pre-fills, never submits; code caps on approve | User request 2026-12-15 |
 | D-32 | AI-written status notifications: status and deadlines from code, wording from AI, template fallback, header bell | User request 2026-12-15 |
 | D-33 | AI photo notes: vision call after upload, advice for the officer only, missing angles listed by code | User request 2026-12-15 |
 | D-34 | "Tell your story": speech or text to form fields; code checks plates, amounts, times; keyword net raise-only | User request 2026-12-15 |
 | D-35 | Ready-made profiles, quiz redesign, code-derived situations, code-chosen priority action, safe free-form AI cards; "Why this layout?" removed for claimants | User request 2026-12-15 |
+| D-36 | Claim photos: shrunk in the browser, uploaded after create, stored in SQLite; owner uploads, owner/officer/manager view; type by magic bytes | User bug report 2026-12-15 |
 
 ---
 

@@ -11,7 +11,7 @@ import { PHOTO_LIMITS } from "../../core/photos";
 import { shrinkPhoto } from "../claimant/photoUpload";
 import { useReportForm } from "./reportForm";
 
-// Photo picker on the report form (D-29). Photos are shrunk in the browser and kept in the form state;
+// Photo picker on the report form (D-36). Photos are shrunk in the browser and kept in the form state;
 // the form uploads them right after the claim is created. Thumbnails are local previews until then.
 export default function PhotoPreview({ id = "photo-input" }: { id?: string }) {
   const form = useReportForm();

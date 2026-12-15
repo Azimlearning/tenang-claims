@@ -10,7 +10,7 @@ import { apiHandler } from "@/server/http";
 
 const PhotoId = z.coerce.number().int().positive();
 
-// One photo's bytes, for anyone who may read the claim (D-29). Served with the type sniffed at upload.
+// One photo's bytes, for anyone who may read the claim (D-36). Served with the type sniffed at upload.
 export const GET = apiHandler(async (_req: Request, ctx: RouteContext<"/api/claims/[id]/photos/[photoId]">) => {
   const user = await requireUser();
   const { id, photoId } = await ctx.params;

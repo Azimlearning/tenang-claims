@@ -11,7 +11,7 @@ import { INCIDENT_LABEL } from "@/core/types";
 import { getStore } from "@/db/store";
 import { apiHandler, json } from "@/server/http";
 
-// Claim photos (D-29).
+// Claim photos (D-36).
 // GET: list photo info for anyone who may read the claim (owner, officer, manager).
 // POST: the claim's owner uploads ONE photo as multipart field "photo" while the claim is open.
 

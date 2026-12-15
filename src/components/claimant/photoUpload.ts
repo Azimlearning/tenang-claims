@@ -4,7 +4,7 @@
  * Human review: — — (pending)
  */
 
-// Browser-side photo helpers (D-29): shrink a phone photo before upload, then POST it to the claim.
+// Browser-side photo helpers (D-36): shrink a phone photo before upload, then POST it to the claim.
 // Shrinking keeps uploads small on a weak roadside signal and drops the original's metadata (e.g. GPS).
 
 const MAX_SIDE = 1600;

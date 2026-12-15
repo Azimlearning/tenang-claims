@@ -111,7 +111,7 @@ Decision: —
 Why (in our words): —
 Commit: —
 
-## J-15 · — · P1
+## J-22 · — · P1
 Asked: AI should help the officer approve claims if suitable, or speed up the process *(paraphrase)*
 AI gave: "Review with AI": code checklist + AI recommendation that pre-fills the action form; code caps on approve (D-31)
 Decision: —
@@ -120,7 +120,7 @@ Commit: —
 
 ## J-16 · — · P1
 Asked: a photo uploaded by the customer does not show on the user side or the officer side *(paraphrase)*
-AI gave: real photo upload (shrink in browser, store in SQLite, type by magic bytes) and a gallery on both claim views (D-29)
+AI gave: real photo upload (shrink in browser, store in SQLite, type by magic bytes) and a gallery on both claim views (D-36)
 Decision: —
 Why (in our words): —
 Commit: —
@@ -160,3 +160,9 @@ Decision: —
 Why (in our words): —
 Commit: —
 
+## J-15 · — · Notifications (Afif2473)
+Asked: build "Notifications when the status changes", using Mailtrap because everything runs locally *(paraphrase)*
+AI gave: an outbox table, pinned email copy, SMTP sending after the response with a console fallback, hooks in three routes, 22 tests (D-29)
+Decision: Mailtrap was the teammate's choice; the plan was approved before coding
+Why (in our words): —
+Commit: 15d9d43

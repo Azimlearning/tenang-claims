@@ -4,7 +4,7 @@
  * Human review: — — (pending)
  */
 
-// Claim photos (D-29). Pure checks: the bytes decide the type, never the file name or the browser's label.
+// Claim photos (D-36). Pure checks: the bytes decide the type, never the file name or the browser's label.
 export const PHOTO_LIMITS = { maxPerClaim: 6, maxBytes: 2 * 1024 * 1024 } as const;
 
 export type PhotoMime = "image/jpeg" | "image/png" | "image/webp";

@@ -10,7 +10,7 @@ import { PHOTO_ANGLES } from "../../genui/plan";
 import PhotoGrid from "./PhotoGrid";
 import PhotoUploader from "./PhotoUploader";
 
-// Claim photos for the claimant's tracker and the officer/manager claim view (D-29).
+// Claim photos for the claimant's tracker and the officer/manager claim view (D-36).
 // Images load from /api/claims/[id]/photos/[photoId], which checks the reader again.
 export default function PhotoGallery({
   claimId,

@@ -12,6 +12,8 @@ import { URGENT_REASONS, INCIDENT_KINDS } from "@/core/types";
 import { getStore } from "@/db/store";
 import { apiHandler, json, parseBody } from "@/server/http";
 import { serverNow } from "@/app/api/_lib/common";
+import { flushOutboxAfterResponse } from "@/app/api/_lib/notify";
+import { notifyClaimReceived } from "@/notify/events";
 
 // Report a claim. Length limits stop oversized input (brief §12 hardening).
 const Body = z.object({
@@ -62,6 +64,10 @@ export const POST = apiHandler(async (req: Request) => {
       console.error("[tenang] triage failed:", (e as Error).message);
     }
   });
+
+  // "We received your claim" email to the claimant (D-29). Sent after the response; never throws.
+  notifyClaimReceived(store, claim, now);
+  flushOutboxAfterResponse(store);
 
   return json({ claim }, 201);
 });

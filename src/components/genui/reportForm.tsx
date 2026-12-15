@@ -36,7 +36,7 @@ interface FormApi {
   submit: (required: FieldId[]) => Promise<void>;
   submitting: boolean;
   serverError: string | null;
-  /** Photos picked on the form (already shrunk). Uploaded right after the claim is created (D-29). */
+  /** Photos picked on the form (already shrunk). Uploaded right after the claim is created (D-36). */
   photos: Blob[];
   setPhotos: (photos: Blob[]) => void;
 }

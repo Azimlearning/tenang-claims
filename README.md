@@ -34,7 +34,7 @@ Personas come from stated needs, never inferred age (D-10).
 | Adaptive claimant UI (SLOTS + PINS), preset mode | Tenang core, never cut | P1 |
 | Holder badge, deadline countdown, tow warning, Nyu tips | Tenang core (MUST catalog items) | P1 |
 | Dashboard: open, waiting > 3 days, workload per officer | Bonus | P2 |
-| Notifications on status change | Bonus | P2 |
+| Email on every status change, through a Mailtrap sandbox inbox (D-29) | Bonus | P2 |
 | Live + replay GenUI modes, rogue-AI fixture | Wow layer | P2 |
 | Side-by-side page `/demo/compare` | Wow layer | P2 |
 | PhotoChecklist, RouteExplainer, CallMeCard | Stretch | P2 if time |
@@ -96,7 +96,7 @@ In every mode the plan is Zod-validated, pins are merged over it and the number 
 
 ## Environment
 
-None required for preset mode. Optional keys and settings are listed in [`docs/guides/env_setup.md`](docs/guides/env_setup.md) and [`.env.example`](.env.example): `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `GENUI_MODE`, `SESSION_SECRET`, `TENANG_DB_PATH`. Secrets go only in `.env.local`, which is never committed.
+None required for preset mode. Optional keys and settings are listed in [`docs/guides/env_setup.md`](docs/guides/env_setup.md) and [`.env.example`](.env.example): `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `GENUI_MODE`, `SESSION_SECRET`, `TENANG_DB_PATH`, `MAILTRAP_SMTP_USER`, `MAILTRAP_SMTP_PASS`, `APP_BASE_URL`. Secrets go only in `.env.local`, which is never committed.
 
 ## Known limitations
 
@@ -105,6 +105,7 @@ None required for preset mode. Optional keys and settings are listed in [`docs/g
 - Urgency weights are illustrative, not actuarial (A-04).
 - **Demo auth only**: shared demo password, signed cookie, no sign-up, no password reset, no MFA, no rate limit on login attempts. Not production auth (D-23).
 - **Hash chain key**: the history HMAC key is in the database unless `HISTORY_HMAC_KEY` is set outside it. Someone with full database access can rewrite a chain (D-24).
+- **Emails** go to a Mailtrap sandbox, or to the console if no credentials are set. A failed email retries only when the next event happens, up to 3 attempts (D-29).
 - **Local run only.** No hosting. CI builds and tests, never deploys (D-13).
 - Free models rotate. The Nemotron id was listed on 2026-12-15 and must be rechecked on event day (A-07). Preset mode does not depend on it.
 - Storage is `node:sqlite`, or an atomic JSON file if the route-handler check fails (D-02, A-06).

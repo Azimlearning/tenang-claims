@@ -429,7 +429,7 @@ export class Store {
     });
   }
 
-  // ------------------------------------------------------------ photos (D-29)
+  // ------------------------------------------------------------ photos (D-36)
 
   /** Store one photo. The caller has already checked owner, type (magic bytes) and size. */
   addPhoto(claimId: string, mime: PhotoMime, data: Uint8Array, uploadedBy: string): PhotoMeta | { error: string } {
@@ -458,15 +458,20 @@ export class Store {
   }
 
   // ------------------------------------------------------------ notifications (D-32)
-  // Status updates for the claimant. Every read and write is scoped to user_id, so nobody sees or clears another person's.
+  // In-app status updates for the claimant (table app_notifications). Every read and write is scoped to user_id, so nobody sees or clears another person's.
 
   private initNotifications(): void {
-    this.db.exec(`CREATE TABLE IF NOT EXISTS notifications (
+    // An earlier build named this table "notifications"; that name now belongs to the email outbox (D-29). Move it aside once.
+    const cols = this.db.prepare("PRAGMA table_info(notifications)").all() as Row[];
+    if (cols.some((c) => c.name === "user_id")) {
+      this.db.exec("DROP INDEX IF EXISTS notifications_user; ALTER TABLE notifications RENAME TO app_notifications");
+    }
+    this.db.exec(`CREATE TABLE IF NOT EXISTS app_notifications (
       id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL REFERENCES users(id), claim_id TEXT NOT NULL REFERENCES claims(id),
       kind TEXT NOT NULL DEFAULT 'status' CHECK (kind IN ('status')), title TEXT NOT NULL, body TEXT NOT NULL, quote TEXT,
       source TEXT NOT NULL CHECK (source IN ('openrouter','anthropic','template')), created_at TEXT NOT NULL, read_at TEXT
     );
-    CREATE INDEX IF NOT EXISTS notifications_user ON notifications (user_id, id)`);
+    CREATE INDEX IF NOT EXISTS app_notifications_user ON app_notifications (user_id, id)`);
   }
 
   private toNotification(r: Row): Notification {
@@ -482,7 +487,7 @@ export class Store {
     if (!claim || claim.claimantId !== n.userId) return null;
     const at = this.clock().now().toISOString();
     const r = this.db
-      .prepare("INSERT INTO notifications (user_id, claim_id, kind, title, body, quote, source, created_at) VALUES (?, ?, 'status', ?, ?, ?, ?, ?)")
+      .prepare("INSERT INTO app_notifications (user_id, claim_id, kind, title, body, quote, source, created_at) VALUES (?, ?, 'status', ?, ?, ?, ?, ?)")
       .run(n.userId, n.claimId, n.title, n.body, n.quote ?? null, n.source, at);
     return { id: Number(r.lastInsertRowid), userId: n.userId, claimId: n.claimId, kind: "status", title: n.title, body: n.body, quote: n.quote ?? null, source: n.source, createdAt: at, readAt: null };
   }
@@ -490,21 +495,21 @@ export class Store {
   /** This user's newest notifications first. */
   listNotifications(userId: string, limit = 20): Notification[] {
     const cap = Math.max(1, Math.min(100, Math.trunc(limit) || 20));
-    return (this.db.prepare("SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT ?").all(userId, cap) as Row[]).map((r) => this.toNotification(r));
+    return (this.db.prepare("SELECT * FROM app_notifications WHERE user_id = ? ORDER BY id DESC LIMIT ?").all(userId, cap) as Row[]).map((r) => this.toNotification(r));
   }
 
   unreadCount(userId: string): number {
-    return Number((this.db.prepare("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL").get(userId) as Row).n);
+    return Number((this.db.prepare("SELECT COUNT(*) AS n FROM app_notifications WHERE user_id = ? AND read_at IS NULL").get(userId) as Row).n);
   }
 
   /** Mark some (or all) of this user's notifications read. Ids that belong to someone else are ignored. Returns how many changed. */
   markRead(userId: string, which: number[] | "all"): number {
     const at = this.clock().now().toISOString();
     if (which === "all") {
-      return Number(this.db.prepare("UPDATE notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL").run(at, userId).changes);
+      return Number(this.db.prepare("UPDATE app_notifications SET read_at = ? WHERE user_id = ? AND read_at IS NULL").run(at, userId).changes);
     }
     return this.tx(() => {
-      const stmt = this.db.prepare("UPDATE notifications SET read_at = ? WHERE user_id = ? AND id = ? AND read_at IS NULL");
+      const stmt = this.db.prepare("UPDATE app_notifications SET read_at = ? WHERE user_id = ? AND id = ? AND read_at IS NULL");
       return which.reduce((sum, id) => sum + Number(stmt.run(at, userId, id).changes), 0);
     });
   }
