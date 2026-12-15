@@ -7,7 +7,7 @@ import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { HttpError } from "@/auth/guard";
-import { SESSION_COOKIE, signSession } from "@/auth/session";
+import { SESSION_COOKIE, SESSION_MAX_AGE_S, signSession } from "@/auth/session";
 import { hashPassword, verifyPassword } from "@/auth/password";
 import { getStore } from "@/db/store";
 import { apiHandler, json, parseBody } from "@/server/http";
@@ -30,7 +30,10 @@ export const POST = apiHandler(async (req: Request) => {
   const user = ok ? store.getUser(username) : null;
   store.recordAuthEvent(username, user?.id ?? null, user ? "login_ok" : "login_failed");
   if (!user) throw new HttpError(401, "Wrong username or password.");
-  // ASSUMED: no `secure` flag so a local `next start` over http still works; httpOnly + sameSite=lax are set.
-  (await cookies()).set(SESSION_COOKIE, signSession(user.id), { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 7 });
+  // S-12: `secure` only in production builds, so the local demo over http (`npm run dev`) still signs in.
+  // The cookie value carries its own expiry and the user's sign-out counter (S-03).
+  (await cookies()).set(SESSION_COOKIE, signSession(user.id, store.getSessionEpoch(user.id) ?? 0), {
+    httpOnly: true, sameSite: "lax", path: "/", maxAge: SESSION_MAX_AGE_S, secure: process.env.NODE_ENV === "production",
+  });
   return json({ user });
 });

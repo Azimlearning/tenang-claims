@@ -7,6 +7,7 @@ import { z } from "zod";
 import { HttpError, requireOwnerOrOfficer, requireRole } from "@/auth/guard";
 import { URGENT_REASONS } from "@/core/types";
 import { getStore } from "@/db/store";
+import { forClaimant } from "@/server/claimView";
 import { apiHandler, json, parseBody } from "@/server/http";
 
 const Body = z.object({ reason: z.enum(URGENT_REASONS), note: z.string().trim().max(200).optional() });
@@ -20,5 +21,5 @@ export const POST = apiHandler(async (req: Request, ctx: RouteContext<"/api/clai
   requireOwnerOrOfficer(user, store.getClaim(id));
   const r = store.markUrgent(id, body.reason, body.note || null, user);
   if (!r.ok) throw new HttpError(r.code, r.message);
-  return json({ claim: r.claim });
+  return json({ claim: forClaimant(r.claim) });
 });

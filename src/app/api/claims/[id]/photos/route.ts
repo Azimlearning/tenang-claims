@@ -10,6 +10,9 @@ import { PHOTO_LIMITS, sniffImage } from "@/core/photos";
 import { INCIDENT_LABEL } from "@/core/types";
 import { getStore } from "@/db/store";
 import { apiHandler, json } from "@/server/http";
+import { limitAiCalls } from "@/server/ratelimit";
+
+const MAX_BODY_BYTES = 3 * 1024 * 1024; // a 2 MB photo plus the multipart wrapper
 
 // Claim photos (D-37).
 // GET: list photo info for anyone who may read the claim (owner, officer, manager).
@@ -30,6 +33,11 @@ export const POST = apiHandler(async (req: Request, ctx: RouteContext<"/api/clai
   const claim = requireOwnerOrOfficer(user, store.getClaim(id));
   if (claim.claimantId !== user.id) throw new HttpError(403, "This is not your claim.");
   if (claim.status === "approved" || claim.status === "rejected") throw new HttpError(409, "This claim is closed. Photos can no longer be added.");
+
+  // S-08: refuse an oversized body from its header before reading it (the exact byte check below stays).
+  const declared = Number(req.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) throw new HttpError(413, "The photo is too large (2 MB at most).");
+  limitAiCalls("photos", user.id);
 
   let form: FormData;
   try {

@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { HttpError, requireRole, requireOwnerOrOfficer } from "@/auth/guard";
 import { getStore } from "@/db/store";
+import { forClaimant } from "@/server/claimView";
 import { apiHandler, json, parseBody } from "@/server/http";
 
 const Body = z.object({ filed: z.boolean() });
@@ -18,6 +19,8 @@ export const POST = apiHandler(async (req: Request, ctx: RouteContext<"/api/clai
   const store = getStore();
   const claim = requireOwnerOrOfficer(user, store.getClaim(id));
   if (claim.claimantId !== user.id) throw new HttpError(403, "This is not your claim.");
-  store.setPoliceReportFiled(id, filed);
-  return json({ claim: store.getClaim(id) });
+  // S-11: refused on a closed claim; a real change leaves a staff-only note in the history.
+  const r = store.changePoliceReport(id, filed, { id: user.id, role: user.role });
+  if (!r.ok) throw new HttpError(r.code, r.message);
+  return json({ claim: forClaimant(r.claim) });
 });

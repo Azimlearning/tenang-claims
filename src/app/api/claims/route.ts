@@ -11,11 +11,14 @@ import { parseRinggitToSen } from "@/core/money";
 import { checkClaimAgainstPolicy } from "@/core/policy";
 import { INCIDENT_KINDS, LINES, URGENT_REASONS } from "@/core/types";
 import { getStore } from "@/db/store";
+import { forClaimant } from "@/server/claimView";
 import { apiError, apiHandler, json, parseBody } from "@/server/http";
 import { t } from "@/i18n/en";
 import { serverNow } from "@/app/api/_lib/common";
 import { flushOutboxAfterResponse } from "@/app/api/_lib/notify";
 import { notifyClaimReceived } from "@/notify/events";
+
+const MAX_OPEN_CLAIMS = 20;
 
 // Report a claim. Length limits stop oversized input (brief §12 hardening).
 // D-38: every claim is filed under one of the claimant's own policies. The policy decides the line and fixes the plate or
@@ -43,6 +46,8 @@ export const POST = apiHandler(async (req: Request) => {
   const body = await parseBody(req, Body);
   const now = serverNow();
   const store = getStore();
+  // S-08: a person can have at most this many open claims at once.
+  if (store.countOpenClaims(user.id) >= MAX_OPEN_CLAIMS) throw new HttpError(429, t("claim.err.limit"));
 
   const policy = store.getPolicy(body.policyId);
   if (!policy) throw new HttpError(404, "Policy not found.");
@@ -83,5 +88,5 @@ export const POST = apiHandler(async (req: Request) => {
   notifyClaimReceived(store, claim, now);
   flushOutboxAfterResponse(store);
 
-  return json({ claim, flags: check.flags }, 201);
+  return json({ claim: forClaimant(claim), flags: check.flags }, 201);
 });

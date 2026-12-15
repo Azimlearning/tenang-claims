@@ -8,6 +8,7 @@ import { draftMessage } from "@/ai/draft";
 import { HttpError, requireOwnerOrOfficer, requireRole } from "@/auth/guard";
 import { getStore } from "@/db/store";
 import { apiHandler, json, parseBody } from "@/server/http";
+import { limitAiCalls } from "@/server/ratelimit";
 
 const Body = z.object({ kind: z.enum(["info_requested", "approved", "rejected"]) });
 
@@ -18,5 +19,6 @@ export const POST = apiHandler(async (req: Request, ctx: RouteContext<"/api/clai
   const { kind } = await parseBody(req, Body);
   const claim = requireOwnerOrOfficer(user, getStore().getClaim(id));
   if (claim.assigneeId !== user.id) throw new HttpError(403, "Only the officer handling this claim can draft a message.");
+  limitAiCalls("draft", user.id);
   return json({ draft: await draftMessage(kind, claim) });
 });

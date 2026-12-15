@@ -8,6 +8,7 @@ import { z } from "zod";
 import { requireOwnerOrOfficer, requireUser } from "@/auth/guard";
 import { STATUSES } from "@/core/status";
 import { getStore } from "@/db/store";
+import { claimFor } from "@/server/claimView";
 import { apiError, apiHandler, json, parseBody } from "@/server/http";
 import { notifyStatusChange as aiStatusNote } from "@/server/notifyStatus";
 import { serverNow } from "@/app/api/_lib/common";
@@ -32,5 +33,5 @@ export const POST = apiHandler(async (req: Request, ctx: RouteContext<"/api/clai
   // Email the other party (D-29). Queued only after the commit; sent after the response. Never throws.
   emailStatusChange(store, before, r.claim, user.id, body.reason ?? null, now);
   flushOutboxAfterResponse(store);
-  return json({ claim: r.claim });
+  return json({ claim: claimFor(user, r.claim) });
 });

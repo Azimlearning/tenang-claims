@@ -295,7 +295,7 @@ export async function reviewClaim(claim: Claim, history: HistoryRow[], now: Date
     allowed = buildPins(claim, history, now).numbers;
     if (hasProvider(chain)) {
       source = "fallback";
-      const replies = history.filter((h) => h.kind !== "reassign" && h.fromStatus === "info_requested" && h.toStatus === "in_review" && h.reason).map((h) => h.reason as string);
+      const replies = history.filter((h) => (h.kind ?? "status") === "status" && h.fromStatus === "info_requested" && h.toStatus === "in_review" && h.reason).map((h) => h.reason as string);
       const { system, user } = buildReviewPrompt(claim, checklist, replies);
       const res = await callJsonChain({ system, user, schema: ReviewOut, jsonSchema: jsonSchemaOf(ReviewOut), toolName: "review_claim" }, chain);
       if (res) {

@@ -13,6 +13,13 @@ Entry format:
 ```
 
 ---
+### 2026-12-15 — Security hardening from the review (D-40); repo closed out
+- **Changed:** `src/auth/session.ts` (expiring cookie with a sign-out epoch) and `src/auth/session.test.ts` (rewritten for the new format: expiry, epoch, dotted ids, old two-part cookies refused); `next.config.ts` (safe headers, no `X-Powered-By`); new `src/server/ratelimit.ts` and `src/server/claimView.ts` with tests; route handlers, `src/db/store.ts`, `src/core/policy.ts`, `src/core/types.ts`, `src/i18n/en.ts`, `src/ai/review.ts`, officer claim page and AI review panel for the cited S-xx fixes; `docs/SECURITY-REVIEW-2026-12-15.md` added; `.gitignore` and `eslint.config.mjs` ignore the local `brag-output/` video work.
+- **Decided:** D-40 (ADR and PRD row added).
+- **Deviations:** the session test was not updated with the code at first and failed 3 tests; fixed in this session.
+- **Verified:** `npx vitest run`: 37 files, 392 tests passed; `npm run typecheck` exit 0; `npm run lint` exit 0.
+- **Known issues / next steps:** the live security probe was not re-run after the fixes; Playwright e2e not run; the pitch video and deck still show the old 383 test count; `brag-output/` (video sources) is not in git.
+
 ### 2026-12-15 — Over-sum claims are flagged, not refused (D-39 changed)
 - **Changed:** `src/app/api/claims/route.ts` (removed the 400 refusal for an estimate above the sum insured); `src/i18n/en.ts` (removed `policy.err.overSum`); docs D-39, PRD row, TASKS P7 and journal J-25 now say flag.
 - **Decided:** on 2026-12-15 the team asked that the claimant can still submit and the officer decides. The D-38 flag (`over_sum_insured`) now carries this case, as the policy card already said.

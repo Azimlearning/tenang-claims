@@ -253,6 +253,12 @@ These are illustrative demo rules, not insurer or actuarial rules. Mark them `//
 - **Why:** User request 2026-12-15: a buy page and a dummy policy to view later, so claims can be checked against an amount the policy has.
 - **Trade-offs / rejected:** A hard refusal over the sum insured (first built, then changed on 2026-12-15 so the officer decides). A second, separate policy table (two policy systems would disagree on the same claim). Letting the browser set a price (the server recomputes it). Real premiums or wording (out of scope; `legal.noPromise` still applies). Prices are ASSUMED (A-13).
 
+### D-40 · Security hardening from the 2026-12-15 review
+
+- **Decision:** Fix the findings from `docs/SECURITY-REVIEW-2026-12-15.md` in code. The session cookie becomes `<userId>.<expMs>.<epoch>.<hmac>` with a 7-day expiry and a per-user epoch that sign-out bumps (S-03, S-16), plus the `Secure` flag in production (S-12). Four safe headers and no `X-Powered-By` (S-04). Per-user rate limits on AI and write routes (`src/server/ratelimit.ts`, S-08). Claimants get a trimmed claim view without staff fields (`src/server/claimView.ts`, S-14). Plus the business-rule and audit fixes cited by id in `src`.
+- **Why:** The review found 4 Medium and 9 Low issues; the demo is public on GitHub.
+- **Trade-offs / rejected:** A full script CSP (needs per-request nonces; only `frame-ancestors` is set). Real auth with passwords for claimants (out of scope, D-11). Why (in our words): —
+
 ---
 
 ## Working assumptions (`ASSUMED:`)

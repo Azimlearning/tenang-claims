@@ -122,6 +122,8 @@ export interface Policy {
   /** Dummy policies (D-39): the covers chosen at buy time, and the dummy monthly payment in sen. Seeded policies have none. */
   coverIds?: string[];
   monthlySen?: number;
+  /** ISO instant the policy was bought (D-40). Cover never reaches back before it. Seeded policies have none: no restriction. */
+  purchasedAt?: string | null;
 }
 
 export interface Claim {
@@ -169,6 +171,6 @@ export interface HistoryRow {
   toStatus: Status;
   reason: string | null;
   at: string;
-  /** "status" (default) is a state change; "reassign" is a manager moving the claim to another officer. */
-  kind?: "status" | "reassign";
+  /** "status" (default) is a state change; "reassign" is a manager moving the claim to another officer; "note" is a staff-only record of another change (D-40). */
+  kind?: "status" | "reassign" | "note";
 }

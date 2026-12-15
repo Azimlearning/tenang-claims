@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS claims (
 CREATE TABLE IF NOT EXISTS history (
   id INTEGER PRIMARY KEY AUTOINCREMENT, claim_id TEXT NOT NULL REFERENCES claims(id), actor_id TEXT NOT NULL,
   from_status TEXT, to_status TEXT NOT NULL, reason TEXT, at TEXT NOT NULL,
-  kind TEXT NOT NULL DEFAULT 'status' CHECK (kind IN ('status','reassign'))
+  kind TEXT NOT NULL DEFAULT 'status' CHECK (kind IN ('status','reassign','note'))
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS policies (
@@ -54,16 +54,21 @@ CREATE TABLE IF NOT EXISTS auth_events (
   event TEXT NOT NULL CHECK (event IN ('login_ok','login_failed')), at TEXT NOT NULL,
   prev_hash TEXT, row_hash TEXT
 );
+CREATE TABLE IF NOT EXISTS audit_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, actor_id TEXT NOT NULL, event TEXT NOT NULL, detail TEXT NOT NULL, at TEXT NOT NULL
+);
 `;
 
 type Row = Record<string, unknown>;
 
-/** Fields a history row's hash covers. A reassign row also covers its kind, so it cannot be relabelled. */
+type HistoryKind = "status" | "reassign" | "note";
+
+/** Fields a history row's hash covers. A reassign or note row also covers its kind, so it cannot be relabelled. */
 function historyFields(
-  claimId: string, actorId: string, from: string | null, to: string, reason: string | null, at: string, kind: "status" | "reassign",
+  claimId: string, actorId: string, from: string | null, to: string, reason: string | null, at: string, kind: HistoryKind,
 ): (string | null)[] {
   const base = [claimId, actorId, from, to, reason, at];
-  return kind === "reassign" ? [...base, "reassign"] : base;
+  return kind === "status" ? base : [...base, kind];
 }
 
 export class Store {
@@ -93,7 +98,28 @@ export class Store {
     // D-39: dummy policies keep the covers chosen and the dummy monthly payment.
     this.ensureColumn("policies", "cover_ids_json", "TEXT NOT NULL DEFAULT '[]'");
     this.ensureColumn("policies", "monthly_sen", "INTEGER NOT NULL DEFAULT 0");
+    // D-40 (S-01, S-03): when a policy was bought (NULL for seeded ones = no restriction), and the per-user sign-out counter.
+    this.ensureColumn("policies", "purchased_at", "TEXT");
+    this.ensureColumn("users", "session_epoch", "INTEGER NOT NULL DEFAULT 0");
+    this.allowNoteHistory();
     this.initNotifications(); // D-33
+  }
+
+  /** D-40 (S-11): a history database made before "note" rows has a CHECK that refuses them. Rebuild the table once, keeping every row and id. */
+  private allowNoteHistory(): void {
+    const r = this.db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'history'").get() as Row | undefined;
+    if (!r || String(r.sql).includes("'note'")) return;
+    this.tx(() => {
+      this.db.exec(`CREATE TABLE history_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, claim_id TEXT NOT NULL REFERENCES claims(id), actor_id TEXT NOT NULL,
+        from_status TEXT, to_status TEXT NOT NULL, reason TEXT, at TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'status' CHECK (kind IN ('status','reassign','note')), prev_hash TEXT, row_hash TEXT
+      );
+      INSERT INTO history_new (id, claim_id, actor_id, from_status, to_status, reason, at, kind, prev_hash, row_hash)
+        SELECT id, claim_id, actor_id, from_status, to_status, reason, at, kind, prev_hash, row_hash FROM history;
+      DROP TABLE history;
+      ALTER TABLE history_new RENAME TO history`);
+    });
   }
 
   private ensureColumn(table: string, column: string, type: string): void {
@@ -156,6 +182,16 @@ export class Store {
     }
   }
 
+  /** The user's sign-out counter, or null for an unknown user (S-03). A cookie is valid only while its epoch equals this. */
+  getSessionEpoch(userId: string): number | null {
+    const r = this.db.prepare("SELECT session_epoch FROM users WHERE id = ?").get(userId) as Row | undefined;
+    return r ? Number(r.session_epoch) : null;
+  }
+  /** Sign out everywhere: every cookie signed with the old number stops working. */
+  bumpSessionEpoch(userId: string): void {
+    this.db.prepare("UPDATE users SET session_epoch = session_epoch + 1 WHERE id = ?").run(userId);
+  }
+
   setNeeds(userId: string, needs: Needs): void {
     this.db.prepare("UPDATE users SET needs_json = ? WHERE id = ?").run(JSON.stringify(needs), userId);
   }
@@ -182,7 +218,7 @@ export class Store {
   /** Every history write goes through here, so every row is chained. */
   private appendHistory(
     claimId: string, actorId: string, from: Status | null, to: Status, reason: string | null, at: string,
-    kind: "status" | "reassign" = "status",
+    kind: HistoryKind = "status",
   ): void {
     const prev = this.lastHistoryHash(claimId);
     const hash = chainHash(this.hmacKey(), historyFields(claimId, actorId, from, to, reason, at, kind), prev);
@@ -203,7 +239,7 @@ export class Store {
       const expectedPrev = prev ?? (legacy > 0 ? LEGACY : GENESIS);
       const fields = historyFields(
         String(r.claim_id), String(r.actor_id), (r.from_status as string) ?? null, String(r.to_status),
-        (r.reason as string) ?? null, String(r.at), r.kind === "reassign" ? "reassign" : "status",
+        (r.reason as string) ?? null, String(r.at), r.kind === "reassign" ? "reassign" : r.kind === "note" ? "note" : "status",
       );
       const recomputed = chainHash(key, fields, String(r.prev_hash));
       if (String(r.prev_hash) !== expectedPrev || recomputed !== String(r.row_hash)) {
@@ -249,15 +285,16 @@ export class Store {
       plan: r.plan as PlanId, plate: String(r.plate ?? ""), address: String(r.address ?? ""), startsAt: String(r.starts_at), endsAt: String(r.ends_at),
       sumInsuredSen: Number(r.sum_insured_sen), excessSen: Number(r.excess_sen), addOns: JSON.parse(String(r.add_ons_json || "[]")) as AddOn[],
       coverIds: JSON.parse(String(r.cover_ids_json || "[]")) as string[], monthlySen: Number(r.monthly_sen ?? 0),
+      purchasedAt: (r.purchased_at as string) ?? null,
     };
   }
   insertPolicy(p: Policy): void {
     this.db
       .prepare(
-        `INSERT INTO policies (id, holder_id, policy_no, line, plan, plate, address, starts_at, ends_at, sum_insured_sen, excess_sen, add_ons_json, cover_ids_json, monthly_sen)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO policies (id, holder_id, policy_no, line, plan, plate, address, starts_at, ends_at, sum_insured_sen, excess_sen, add_ons_json, cover_ids_json, monthly_sen, purchased_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(p.id, p.holderId, p.policyNo, p.line, p.plan, p.plate, p.address, p.startsAt, p.endsAt, p.sumInsuredSen, p.excessSen, JSON.stringify(p.addOns), JSON.stringify(p.coverIds ?? []), p.monthlySen ?? 0);
+      .run(p.id, p.holderId, p.policyNo, p.line, p.plan, p.plate, p.address, p.startsAt, p.endsAt, p.sumInsuredSen, p.excessSen, JSON.stringify(p.addOns), JSON.stringify(p.coverIds ?? []), p.monthlySen ?? 0, p.purchasedAt ?? null);
   }
   getPolicy(id: string): Policy | null {
     const r = this.db.prepare("SELECT * FROM policies WHERE id = ?").get(id) as Row | undefined;
@@ -269,6 +306,21 @@ export class Store {
   }
   policyCount(): number {
     return Number((this.db.prepare("SELECT COUNT(*) AS n FROM policies").get() as Row).n);
+  }
+  /** How many policies one person holds (the per-person cap, S-08). */
+  countPolicies(holderId: string): number {
+    return Number((this.db.prepare("SELECT COUNT(*) AS n FROM policies WHERE holder_id = ?").get(holderId) as Row).n);
+  }
+  /**
+   * True when this plate (car) or address (home) is on a policy held by someone else that has not ended yet (S-02).
+   * Plates ignore case and spaces; addresses ignore case and outer spaces. `today` is the Malaysia day, "YYYY-MM-DD".
+   */
+  insuredTakenByOther(line: Line, key: string, holderId: string, today: string): boolean {
+    const match = line === "property"
+      ? "line = 'property' AND lower(trim(address)) = lower(trim(?))"
+      : "line = 'vehicle' AND upper(replace(plate,' ','')) = upper(replace(?,' ',''))";
+    const r = this.db.prepare(`SELECT 1 AS n FROM policies WHERE ${match} AND holder_id <> ? AND ends_at >= ? LIMIT 1`).get(key, holderId, today);
+    return !!r;
   }
 
   /**
@@ -338,6 +390,11 @@ export class Store {
   }
   listClaims(): Claim[] {
     return (this.db.prepare(`${Store.SELECT} ORDER BY c.created_at DESC`).all() as Row[]).map((r) => this.toClaim(r));
+  }
+  /** Claims of one person that are not approved or rejected yet (the per-person cap, S-08). */
+  countOpenClaims(claimantId: string): number {
+    const marks = TERMINAL.map(() => "?").join(",");
+    return Number((this.db.prepare(`SELECT COUNT(*) AS n FROM claims WHERE claimant_id = ? AND status NOT IN (${marks})`).get(claimantId, ...TERMINAL) as Row).n);
   }
   listClaimsFor(claimantId: string): Claim[] {
     return (this.db.prepare(`${Store.SELECT} WHERE c.claimant_id = ? ORDER BY c.created_at DESC`).all(claimantId) as Row[]).map((r) => this.toClaim(r));
@@ -440,7 +497,8 @@ export class Store {
       const check = checkTransition(claim, to, actor, reason);
       if (!check.ok) return check;
       const ts = now.toISOString();
-      const assignee = claim.status === "submitted" && to === "in_review" ? actor.id : claim.assigneeId;
+      // D-40 (S-10): taking a submitted claim on keeps a manager's pre-assignment; only an unassigned claim goes to the officer.
+      const assignee = claim.status === "submitted" && to === "in_review" ? (claim.assigneeId ?? actor.id) : claim.assigneeId;
       this.db.prepare("UPDATE claims SET status = ?, assignee_id = ?, updated_at = ? WHERE id = ?").run(to, assignee, ts, claimId);
       this.appendHistory(claimId, actor.id, claim.status, to, reason?.trim() || null, ts);
       return { ok: true as const, claim: this.getClaim(claimId)! };
@@ -482,6 +540,35 @@ export class Store {
 
   setPoliceReportFiled(claimId: string, filed: boolean): void {
     this.db.prepare("UPDATE claims SET police_report_filed = ? WHERE id = ?").run(filed ? 1 : 0, claimId);
+  }
+
+  /**
+   * The owner changes the "police report filed" flag on an open claim (S-11). A closed claim is refused (409).
+   * A real change also writes a staff-only "note" history row, in the same transaction; setting the same value writes nothing.
+   */
+  changePoliceReport(claimId: string, filed: boolean, actor: Actor):
+    | { ok: true; claim: Claim }
+    | { ok: false; code: 403 | 404 | 409; message: string } {
+    return this.tx(() => {
+      const claim = this.getClaim(claimId);
+      if (!claim) return { ok: false as const, code: 404 as const, message: "Claim not found." };
+      if (actor.role !== "claimant" || claim.claimantId !== actor.id) return { ok: false as const, code: 403 as const, message: "This is not your claim." };
+      if (TERMINAL.includes(claim.status)) return { ok: false as const, code: 409 as const, message: "This claim is closed, so the police report answer can no longer be changed." };
+      if (claim.policeReportFiled !== filed) {
+        this.setPoliceReportFiled(claimId, filed);
+        this.appendHistory(claimId, actor.id, claim.status, claim.status, `Claimant changed the police report answer to ${filed ? "filed" : "not filed"}.`, this.clock().now().toISOString(), "note");
+      }
+      return { ok: true as const, claim: this.getClaim(claimId)! };
+    });
+  }
+
+  /** Who did what, when: demo controls that change shared state (S-09). */
+  recordAudit(actorId: string, event: string, detail: string): void {
+    this.db.prepare("INSERT INTO audit_events (actor_id, event, detail, at) VALUES (?, ?, ?, ?)").run(actorId, event, detail, this.clock().now().toISOString());
+  }
+  listAudit(limit = 50): { id: number; actorId: string; event: string; detail: string; at: string }[] {
+    const rows = this.db.prepare("SELECT * FROM audit_events ORDER BY id DESC LIMIT ?").all(Math.max(1, Math.min(500, Math.trunc(limit) || 50))) as Row[];
+    return rows.map((r) => ({ id: Number(r.id), actorId: String(r.actor_id), event: String(r.event), detail: String(r.detail), at: String(r.at) }));
   }
 
   /** Raw history insert, used only by the seed to backdate events. */

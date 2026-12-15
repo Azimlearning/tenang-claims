@@ -144,7 +144,7 @@ export default async function OfficerClaimPage({ params }: PageProps<"/officer/c
                   <li key={h.id} className="relative">
                     <span className="absolute -left-[1.4rem] top-1.5 h-2.5 w-2.5 rounded-full bg-sea" aria-hidden="true" />
                     <p>
-                      <span className="font-semibold">{h.kind === "reassign" ? "Reassigned" : h.fromStatus ? `${STATUS_LABEL[h.fromStatus]} → ${STATUS_LABEL[h.toStatus]}` : STATUS_LABEL[h.toStatus]}</span>{" "}
+                      <span className="font-semibold">{h.kind === "reassign" ? "Reassigned" : h.kind === "note" ? "Note" : h.fromStatus ? `${STATUS_LABEL[h.fromStatus]} → ${STATUS_LABEL[h.toStatus]}` : STATUS_LABEL[h.toStatus]}</span>{" "}
                       <span className="text-muted">
                         · {h.actorName} · {fmtWhen(h.at)}
                       </span>
@@ -175,7 +175,7 @@ export default async function OfficerClaimPage({ params }: PageProps<"/officer/c
                   )}
                 </div>
               ) : moves.length > 0 ? (
-                <ReviewAndActions key={claim.status} claimId={claim.id} moves={moves} />
+                <ReviewAndActions key={claim.status} claimId={claim.id} moves={moves} canReview={claim.assigneeId === me.id} />
               ) : (
                 <p className="text-sm text-muted">
                   {claim.status === "approved" || claim.status === "rejected"

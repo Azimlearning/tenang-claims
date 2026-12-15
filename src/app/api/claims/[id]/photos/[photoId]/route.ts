@@ -23,7 +23,7 @@ export const GET = apiHandler(async (_req: Request, ctx: RouteContext<"/api/clai
   return new Response(new Uint8Array(photo.data), {
     headers: {
       "Content-Type": photo.mime,
-      "Cache-Control": "private, max-age=3600",
+      "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
       "Content-Disposition": "inline",
     },

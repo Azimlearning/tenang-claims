@@ -148,11 +148,11 @@ export function AiReviewPanel({ claimId, onUse }: { claimId: string; onUse: (p: 
 }
 
 /** The panel above the real action buttons, sharing one pre-fill. Rendered for officers only. */
-export function ReviewAndActions({ claimId, moves }: { claimId: string; moves: MoveView[] }) {
+export function ReviewAndActions({ claimId, moves, canReview = true }: { claimId: string; moves: MoveView[]; /** Only the officer handling the claim may run the review (S-15). */ canReview?: boolean }) {
   const [prefill, setPrefill] = useState<Prefill | null>(null);
   return (
     <div className="space-y-4">
-      <AiReviewPanel claimId={claimId} onUse={(p) => setPrefill((cur) => ({ ...p, nonce: (cur?.nonce ?? 0) + 1 }))} />
+      {canReview && <AiReviewPanel claimId={claimId} onUse={(p) => setPrefill((cur) => ({ ...p, nonce: (cur?.nonce ?? 0) + 1 }))} />}
       <ClaimActions claimId={claimId} moves={moves} prefill={prefill} />
     </div>
   );

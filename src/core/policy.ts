@@ -87,6 +87,12 @@ export function checkClaimAgainstPolicy(policy: Policy, input: PolicyCheckInput,
     errors.push({ field: "incidentAt", message: TEXT["policy.err.date"] });
   } else if (incident.getTime() > now.getTime()) {
     errors.push({ field: "incidentAt", message: TEXT["policy.err.future"] });
+  } else if (policy.purchasedAt && !(incident.getTime() >= Date.parse(policy.purchasedAt))) {
+    // D-40 (S-01): cover never reaches back before the moment the policy was bought, so "buy after the crash" fails.
+    // The comparison is on the instant. An input with no time of day ("2026-12-15") parses as midnight UTC, which is
+    // earlier than any purchase made that day, so a same-day date-only incident is refused: it cannot be shown to be
+    // after the purchase. An unreadable purchasedAt also refuses (the safe side). The API only accepts full instants.
+    errors.push({ field: "incidentAt", message: fill("policy.err.beforePurchase", { no: policy.policyNo }) });
   } else {
     const day = malaysiaDay(incident);
     if (day < policy.startsAt || day > policy.endsAt) {

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { extractStory } from "@/ai/extract";
 import { requireRole } from "@/auth/guard";
 import { apiHandler, json, parseBody } from "@/server/http";
+import { limitAiCalls } from "@/server/ratelimit";
 import { serverNow } from "@/app/api/_lib/common";
 
 // "Tell your story" (D-35): story text in, SUGGESTIONS for the report form out. Writes nothing and creates no claim.
@@ -14,7 +15,8 @@ import { serverNow } from "@/app/api/_lib/common";
 const ExtractBody = z.object({ text: z.string().trim().min(1).max(2000) });
 
 export const POST = apiHandler(async (req: Request) => {
-  await requireRole("claimant");
+  const user = await requireRole("claimant");
   const { text } = await parseBody(req, ExtractBody);
+  limitAiCalls("extract", user.id);
   return json(await extractStory(text, serverNow()));
 });

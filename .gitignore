@@ -52,3 +52,6 @@ _reference/
 
 # Per-machine Claude settings
 .claude/settings.local.json
+
+# Local pitch video work (large, licensed music, local paths)
+brag-output/
