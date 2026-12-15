@@ -36,6 +36,7 @@ Status key: ⬜ not started · ✅ done and tested.
 | T14 | Real data or branding slips in | Fake seed data only; search for organiser/sponsor/insurer names before the final push | whole repo | Hand-in checklist (`docs/guides/checklist.md`) | ⬜ |
 | T15 | AI-drafted message sent without officer review | The draft is shown in an editable box; the officer edits it and sends it. Nothing is sent automatically (C3, D-16) | `src/ai/draft.ts`, officer UI | Manual check at P2 | ⬜ |
 | T16 | Keyword safety net lowers urgency | Keyword rules can only raise the urgency score; the AI hint never changes it (D-09, C3) | `src/core/keywords.ts`, `src/core/urgency.ts` | `urgency.test.ts` (planned) | ⬜ |
+| T21 | Email header or HTML injection, or mail reaching a real person | Subject uses only the claim id and pinned text; user text is HTML-escaped; addresses are `@example.test`; SMTP credentials only in `.env.local` (D-29) | `src/notify/` | `messages.test.ts`, `send.test.ts` | ✅ |
 
 ## What happens when the AI is wrong
 

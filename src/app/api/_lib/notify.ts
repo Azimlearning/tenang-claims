@@ -9,7 +9,7 @@ import { sendPending } from "@/notify/send";
 import { mailerFromEnv } from "@/notify/transport";
 
 /**
- * Send queued emails after the response is sent (D-28), so the user never waits on the mail server.
+ * Send queued emails after the response is sent (D-29), so the user never waits on the mail server.
  * sendPending never throws; the extra catch is belt and braces.
  */
 export function flushOutboxAfterResponse(store: Store): void {

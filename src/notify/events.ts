@@ -9,7 +9,7 @@ import type { Store } from "../db/store";
 import { buildEmail, kindForMove, type NotifyKind, type Recipient } from "./messages";
 import { enqueue } from "./outbox";
 
-// Turn a successful event into outbox rows (D-28). Called by route handlers AFTER the store has committed,
+// Turn a successful event into outbox rows (D-29). Called by route handlers AFTER the store has committed,
 // so the seed (which also uses changeStatus) never sends email. Never throws: a notification problem
 // must not turn a successful status change into an error for the user.
 

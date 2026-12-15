@@ -21,7 +21,7 @@ export const TEXT = {
   "docs.photos": "Photos of the damage",
   "docs.licence": "Driving licence of the driver",
   "docs.otherParty": "Other driver's details, if known",
-  // Status-change emails (D-28). Placeholders in {braces} are filled by src/notify/messages.ts.
+  // Status-change emails (D-29). Placeholders in {braces} are filled by src/notify/messages.ts.
   "email.received.heading": "We received your claim",
   "email.received.body": "Thank you for reporting your accident. A claims officer will pick up your claim soon. You can follow every step on your claim tracker.",
   "email.in_review.heading": "An officer is now handling your claim",

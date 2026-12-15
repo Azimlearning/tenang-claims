@@ -62,7 +62,7 @@ export const POST = apiHandler(async (req: Request) => {
     }
   });
 
-  // "We received your claim" email to the claimant (D-28). Sent after the response; never throws.
+  // "We received your claim" email to the claimant (D-29). Sent after the response; never throws.
   notifyClaimReceived(store, claim, now);
   flushOutboxAfterResponse(store);
 

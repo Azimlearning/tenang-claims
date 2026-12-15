@@ -20,6 +20,11 @@ None are required. A clean clone runs in `preset` mode with no keys.
 | `GENUI_MODE` | No | `preset` | — | `src/genui/source.ts` | `preset` \| `replay` \| `live` \| `rogue` (D-07) |
 | `SESSION_SECRET` | No | random per process, with a warning | — | `src/auth/session.ts` | Signs the demo session cookie (A-05) |
 | `TENANG_DB_PATH` | No | `./data/tenang.db` | — | `src/db/store.ts` | Location of the SQLite file (D-02) |
+| `MAILTRAP_SMTP_USER` | No | emails logged, not sent | Mailtrap sandbox inbox, SMTP credentials | `src/notify/transport.ts` | Sends status emails to the sandbox inbox (D-29) |
+| `MAILTRAP_SMTP_PASS` | No | emails logged, not sent | same place | `src/notify/transport.ts` | Needed together with the username |
+| `MAILTRAP_SMTP_HOST` / `MAILTRAP_SMTP_PORT` | No | `sandbox.smtp.mailtrap.io` / `2525` | same place | `src/notify/transport.ts` | SMTP server |
+| `NOTIFY_FROM` | No | `Tenang Claims <claims@tenang.test>` | — | `src/notify/transport.ts` | Sender shown on emails |
+| `APP_BASE_URL` | No | `http://localhost:3000` | — | `src/notify/events.ts` | Links in emails. Set it if the app runs on another port |
 
 ---
 

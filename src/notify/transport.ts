@@ -6,7 +6,7 @@
 import nodemailer from "nodemailer";
 import type { OutboxRow } from "./outbox";
 
-// How an email leaves the app (D-28).
+// How an email leaves the app (D-29).
 // - smtp: Mailtrap Email Testing sandbox. Every message lands in a test inbox; nothing reaches a real person.
 //   Plain SMTP via nodemailer, so moving to a real provider later is a config change, not a code change.
 // - console: no SMTP credentials set. Logs the subject and marks the row "logged". The demo still works with zero config.

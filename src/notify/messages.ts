@@ -6,7 +6,7 @@
 import { STATUS_LABEL, type Status } from "../core/status";
 import { t, type TextKey } from "../i18n/en";
 
-// Pure: who gets an email for which event, and what it says (D-28). No I/O, no AI.
+// Pure: who gets an email for which event, and what it says (D-29). No I/O, no AI.
 // Fixed words come from src/i18n/en.ts. The subject is built only from the claim id and a pinned heading,
 // never from user text, so no header injection. User text (officer reason, claimant answer) is HTML-escaped.
 

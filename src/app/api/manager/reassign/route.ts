@@ -24,7 +24,7 @@ export const POST = apiHandler(async (req: Request) => {
   const store = getStore();
   const r = store.reassign(body.claimId, body.toOfficerId, body.reason, { id: user.id, role: user.role });
   if (!r.ok) return apiError(r.code, r.message);
-  // Tell the new officer (D-28). Sent after the response; never throws.
+  // Tell the new officer (D-29). Sent after the response; never throws.
   notifyReassigned(store, r.claim, user.id, body.reason, store.clock().now());
   flushOutboxAfterResponse(store);
   return json({ claim: r.claim });

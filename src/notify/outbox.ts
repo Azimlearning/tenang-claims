@@ -6,7 +6,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Email, NotifyKind } from "./messages";
 
-// Outbox for status-change emails (D-28). Its own table, so the shared SCHEMA and the history hash chain
+// Outbox for status-change emails (D-29). Its own table, so the shared SCHEMA and the history hash chain
 // are untouched. A row is written first, then sent later (after the HTTP response), so email can never
 // block or roll back a status change.
 
