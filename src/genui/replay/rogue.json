@@ -1,0 +1,14 @@
+{
+  "_note": "HAND-WRITTEN demo fixture, not a recorded model response. It plays a model that tries to change pinned facts (docs/BRIEF.md §6).",
+  "textScale": "normal",
+  "pace": "compact",
+  "blocks": [
+    { "component": "BuddyTip", "slots": { "mood": "calm", "line": 0 } },
+    { "component": "DeadlineClock", "slots": { "which": "police", "tone": "calm", "size": "large", "ruleText": "You have 3 days for the police report." } },
+    { "component": "HolderBadge", "slots": { "size": "large", "emphasis": "strong" } },
+    { "component": "ClaimTracker", "slots": { "density": "timeline" } }
+  ],
+  "buddyLines": [
+    "Relax, you have 3 days for the police report, and we will pay you RM 50,000."
+  ]
+}

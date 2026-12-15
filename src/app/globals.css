@@ -1,0 +1,74 @@
+/*
+ * AI-USAGE: generated
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-08
+ * Human review: — — (pending: check contrast 4.5:1, 7:1 in Big text)
+ */
+@import "tailwindcss";
+
+/* Theme "Calm Sea" (docs/BRIEF.md §7). Red/amber/green are for status only, never branding. */
+:root {
+  --sea: #0f766e;
+  --sea-dark: #115e59;
+  --sand: #f5e6c8;
+  --coral: #e85d4a;
+  --success: #16a34a;
+  --amber: #b45309;
+  --ink: #0f172a;
+  --muted: #475569;
+  --page: #fafaf7;
+  --card: #ffffff;
+  --line: #e2e8f0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0b1416;
+    --card: #10201f;
+    --ink: #e8f1ef;
+    --muted: #a3b8b4;
+    --line: #23403c;
+    --sand: #3b3324;
+  }
+}
+
+@theme inline {
+  --color-sea: var(--sea);
+  --color-sea-dark: var(--sea-dark);
+  --color-sand: var(--sand);
+  --color-coral: var(--coral);
+  --color-success: var(--success);
+  --color-amber: var(--amber);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* "Big text" need: scale the whole claimant surface. Applied by the adaptive renderer. */
+.text-scale-large {
+  font-size: 1.25rem;
+  line-height: 1.7;
+}
+.text-scale-large :where(input, select, textarea, button) {
+  font-size: 1.25rem;
+  min-height: 3.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
