@@ -95,7 +95,7 @@ export interface PinnedFact {
 }
 
 const FIELD_LABEL: Record<FieldId, string> = {
-  what: "What happened", when: "When", where: "Where", plate: "Number plate", injured: "Anyone hurt",
+  what: "What happened", when: "When", where: "Where", plate: "Number plate", address: "Property address", injured: "Anyone hurt",
   drivable: "Can you drive it", police: "Police report", description: "Your description", estimate: "Repair estimate", photo: "Photos",
 };
 
@@ -105,7 +105,7 @@ export function pinnedFactsFor(sp: ScreenPins): PinnedFact[] {
     return [
       { label: "Required questions", value: p.requiredFields.map((f) => FIELD_LABEL[f]).join(", ") },
       ...p.rules.map((r) => ({ label: "Rule", value: r.text })),
-      { label: "Safety warning", value: p.towWarning.title },
+      ...(p.towWarning ? [{ label: "Safety warning", value: p.towWarning.title }] : []),
       ...p.legal.map((l) => ({ label: "Legal text", value: l })),
     ];
   }

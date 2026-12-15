@@ -8,6 +8,7 @@
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { parseRinggitToSen } from "../../core/money";
+import type { Line } from "../../core/types";
 import type { FieldId } from "../../genui/plan";
 import { fromLocalInput } from "../claimant/format";
 import UrgencyPreview from "../claimant/UrgencyPreview";
@@ -18,7 +19,8 @@ import { FIELD_META } from "./fieldMeta";
 
 export type YesNo = "" | "yes" | "no";
 export interface FormValues {
-  what: string; when: string; where: string; plate: string;
+  line: Line;
+  what: string; when: string; where: string; plate: string; address: string;
   injured: YesNo; drivable: YesNo; police: YesNo;
   description: string; estimate: string;
 }
@@ -46,10 +48,10 @@ function check(field: FieldId, v: FormValues, required: boolean): string | null 
   return null;
 }
 
-export function ReportFormProvider({ defaultWhen, children }: { defaultWhen: string; children: ReactNode }) {
+export function ReportFormProvider({ defaultWhen, line = "vehicle", children }: { defaultWhen: string; line?: Line; children: ReactNode }) {
   const router = useRouter();
   const [values, setValues] = useState<FormValues>({
-    what: "", when: defaultWhen, where: "", plate: "", injured: "", drivable: "", police: "", description: "", estimate: "",
+    line, what: "", when: defaultWhen, where: "", plate: "", address: "", injured: "", drivable: "", police: "", description: "", estimate: "",
   });
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -84,9 +86,12 @@ export function ReportFormProvider({ defaultWhen, children }: { defaultWhen: str
         incidentAt: fromLocalInput(values.when),
         location: values.where.trim(),
         description: values.description.trim(),
-        plate: values.plate.trim(),
+        line: values.line,
+        plate: values.line === "vehicle" ? values.plate.trim() : "",
+        address: values.line === "property" ? values.address.trim() : "",
         injured: values.injured === "yes",
-        drivable: values.drivable === "yes",
+        // A home claim has no drivable question; the API stores it as drivable.
+        drivable: values.line === "property" ? true : values.drivable === "yes",
         policeReportFiled: values.police === "yes",
         ...(values.estimate.trim() ? { estimate: values.estimate.trim() } : {}),
       };

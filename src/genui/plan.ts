@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { extractNumbers, type Pins } from "../core/pins";
 import { t, type TextKey } from "../i18n/en";
-import type { Needs } from "../core/types";
+import { type Line, type Needs } from "../core/types";
 
 // SLOTS + PINS (D-06). The model returns a LayoutPlan: which vetted components, in what order, with
 // bounded slot values. It never writes markup and never decides facts. mergePins() overwrites every
@@ -22,9 +22,15 @@ export const MOODS = ["calm", "thinking", "alert", "celebrate", "sorry"] as cons
 export type Mood = (typeof MOODS)[number];
 
 /** Report-form fields. Which are required is pinned in code, not chosen by the model. */
-export const FIELD_IDS = ["what", "when", "where", "plate", "injured", "drivable", "police", "description", "estimate", "photo"] as const;
+export const FIELD_IDS = ["what", "when", "where", "plate", "address", "injured", "drivable", "police", "description", "estimate", "photo"] as const;
 export type FieldId = (typeof FIELD_IDS)[number];
+/** Car claims (the original P1 list, unchanged). */
 export const REQUIRED_FIELDS: FieldId[] = ["what", "when", "where", "plate", "injured", "drivable", "description"];
+/** Home claims (D-30): no plate and no drivable question; the address replaces the plate. */
+export const REQUIRED_HOME_FIELDS: FieldId[] = ["what", "when", "where", "address", "injured", "description"];
+/** Fields that belong to each line. Anything else is dropped from the form, even if the model asks for it. */
+export const CAR_FIELDS: FieldId[] = FIELD_IDS.filter((f) => f !== "address");
+export const HOME_FIELDS: FieldId[] = FIELD_IDS.filter((f) => f !== "plate" && f !== "drivable");
 
 // Slot schemas: everything the model may set. Unknown keys are stripped (z.object default).
 export const SLOT_SCHEMAS = {
@@ -66,19 +72,31 @@ export type Screen = "report" | "track";
 
 /** Pins for the report screen (no claim exists yet). */
 export interface ReportPins {
+  line: Line;
   requiredFields: FieldId[];
+  /** Fields this line uses. The model may reorder them, never add others. */
+  applicableFields: FieldId[];
   rules: { key: TextKey; text: string }[];
-  towWarning: { title: string; body: string };
+  /** Car claims only. Null for home claims. */
+  towWarning: { title: string; body: string } | null;
   legal: string[];
+  photoAngles: string[];
   numbers: string[];
 }
 
-export function buildReportPins(): ReportPins {
-  const rules = (["rule.police", "rule.kfk"] as TextKey[]).map((key) => ({ key, text: t(key) }));
+export const HOME_PHOTO_ANGLES = ["Front door or entrance", "Damaged window or lock", "Damaged area close-up", "Items lost or damaged", "The scene"];
+
+export function buildReportPins(line: Line = "vehicle"): ReportPins {
   const legal = [t("legal.noPromise"), t("rule.footnote")];
+  if (line === "property") {
+    const rules = (["rule.home.police", "rule.home.fire", "rule.home.water"] as TextKey[]).map((key) => ({ key, text: t(key) }));
+    const numbers = [...new Set([...rules.map((r) => r.text), ...legal].flatMap(extractNumbers))];
+    return { line, requiredFields: [...REQUIRED_HOME_FIELDS], applicableFields: [...HOME_FIELDS], rules, towWarning: null, legal, photoAngles: HOME_PHOTO_ANGLES, numbers };
+  }
+  const rules = (["rule.police", "rule.kfk"] as TextKey[]).map((key) => ({ key, text: t(key) }));
   const towWarning = { title: t("tow.title"), body: t("tow.body") };
   const numbers = [...new Set([...rules.map((r) => r.text), ...legal, towWarning.body].flatMap(extractNumbers))];
-  return { requiredFields: [...REQUIRED_FIELDS], rules, towWarning, legal, numbers };
+  return { line, requiredFields: [...REQUIRED_FIELDS], applicableFields: [...CAR_FIELDS], rules, towWarning, legal, photoAngles: PHOTO_ANGLES, numbers };
 }
 
 export type ScreenPins = { screen: "report"; pins: ReportPins } | { screen: "track"; pins: Pins };
@@ -139,7 +157,7 @@ function pinnedFor(component: CatalogId, sp: ScreenPins, buddyLines: string[], s
       case "CompactForm":
         return { requiredFields: p.requiredFields, legal: p.legal };
       case "TowWarning":
-        return { title: p.towWarning.title, body: p.towWarning.body };
+        return p.towWarning ? { title: p.towWarning.title, body: p.towWarning.body } : null; // no tow warning on home claims
       case "DeadlineClock": {
         const rule = p.rules.find((r) => r.key === (slots.which === "kfk" ? "rule.kfk" : "rule.police")) ?? p.rules[0];
         return { ruleText: rule.text, dueAt: null, countdown: null, overdue: false, done: false, footnote: t("rule.footnote") };
@@ -147,7 +165,7 @@ function pinnedFor(component: CatalogId, sp: ScreenPins, buddyLines: string[], s
       case "BuddyTip":
         return { text: buddyLines[Number(slots.line) || 0] ?? null };
       case "PhotoChecklist":
-        return { angles: PHOTO_ANGLES };
+        return { angles: p.photoAngles };
       case "RouteExplainer":
         return { rules: p.rules.map((r) => r.text) };
       case "CallMeCard":
@@ -168,11 +186,11 @@ function pinnedFor(component: CatalogId, sp: ScreenPins, buddyLines: string[], s
       return { ruleText: d.ruleText, dueAt: d.dueAt, countdown: d.countdown, overdue: d.overdue, done: d.done, footnote: t("rule.footnote") };
     }
     case "TowWarning":
-      return { title: p.towWarning.title, body: p.towWarning.body };
+      return p.towWarning ? { title: p.towWarning.title, body: p.towWarning.body } : null;
     case "BuddyTip":
       return { text: buddyLines[Number(slots.line) || 0] ?? null };
     case "PhotoChecklist":
-      return { angles: PHOTO_ANGLES };
+      return { angles: sp.pins.line === "property" ? HOME_PHOTO_ANGLES : PHOTO_ANGLES };
     case "RouteExplainer":
       return { rules: p.deadlines.map((d) => d.ruleText), legal: p.legal };
     case "CallMeCard":
@@ -196,9 +214,11 @@ export function mergePins(plan: LayoutPlan, sp: ScreenPins, needs: Needs): Rende
     const pinned = pinnedFor(b.component, sp, plan.buddyLines, slots);
     if (pinned === null) continue;
     if (b.component === "CompactForm") {
-      // Required fields are pinned: the model may reorder, never drop them.
+      // Required fields are pinned: the model may reorder, never drop them. Fields from the other line are removed.
       const order = slots.fieldOrder as FieldId[];
-      slots.fieldOrder = [...new Set([...order, ...REQUIRED_FIELDS])];
+      const applicable = sp.screen === "report" ? sp.pins.applicableFields : CAR_FIELDS;
+      const required = sp.screen === "report" ? sp.pins.requiredFields : REQUIRED_FIELDS;
+      slots.fieldOrder = [...new Set([...order.filter((f) => applicable.includes(f)), ...required])];
     }
     blocks.push({ component: b.component, slots: { ...slots, ...pinned } });
   }

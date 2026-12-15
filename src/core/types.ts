@@ -24,15 +24,33 @@ export interface User {
   needs: Needs;
 }
 
-export const INCIDENT_KINDS = ["hit_while_parked", "collision", "hit_and_run", "theft", "other"] as const;
+/** Which cover a claim is under: a car (motor) or the home (property). Decided in D-30. */
+export const LINES = ["vehicle", "property"] as const;
+export type Line = (typeof LINES)[number];
+
+export const INCIDENT_KINDS = [
+  "hit_while_parked", "collision", "hit_and_run", "theft", "break_in", "house_fire", "flood_water", "storm_tree", "other",
+] as const;
 export type IncidentKind = (typeof INCIDENT_KINDS)[number];
 export const INCIDENT_LABEL: Record<IncidentKind, string> = {
   hit_while_parked: "My parked car was hit",
   collision: "Collision while driving",
   hit_and_run: "Hit and run",
   theft: "Theft or break-in",
+  break_in: "Break-in or theft at home",
+  house_fire: "House fire",
+  flood_water: "Flood or water damage",
+  storm_tree: "Storm or fallen tree",
   other: "Something else",
 };
+
+const VEHICLE_KINDS = ["hit_while_parked", "collision", "hit_and_run", "theft", "other"] as const satisfies readonly IncidentKind[];
+const PROPERTY_KINDS = ["break_in", "house_fire", "flood_water", "storm_tree", "other"] as const satisfies readonly IncidentKind[];
+
+/** The incident types a claim under this line may use. "other" belongs to both lines. */
+export function kindsFor(line: Line): readonly IncidentKind[] {
+  return line === "property" ? PROPERTY_KINDS : VEHICLE_KINDS;
+}
 
 /** AI triage hint for officers (idea from the practice repo). Shown labelled; never changes the score. */
 export interface AiHint {
@@ -55,8 +73,11 @@ export interface Claim {
   incidentAt: string;
   location: string;
   description: string;
-  /** Vehicle plate, used for the duplicate flag. Fake values only. */
+  line: Line;
+  /** Vehicle plate, used for the duplicate flag on car claims. Empty for home claims. Fake values only. */
   plate: string;
+  /** Property address, used for the duplicate flag on home claims. Empty for car claims. Fake values only. */
+  address: string;
   injured: boolean;
   drivable: boolean;
   policeReportFiled: boolean;

@@ -2,6 +2,7 @@
  * AI-USAGE: assisted
  * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-03
  * Human review: — — (pending: wording of legal and warning text)
+ *   PENDING REVIEW (P5, D-30): every "home." key and "docs.home.*" below is a draft. Not approved by the team yet.
  */
 
 // ALL pinned legal, warning and rule text. Pre-approved. The AI may pick a key, never write the words (D-06).
@@ -39,6 +40,14 @@ export const TEXT = {
   "email.cta.claimant": "Open your claim tracker",
   "email.cta.officer": "Open the claim",
   "email.footer": "Automatic message from Tenang, a demo app. All names and claims are fictional. Nothing in this email confirms cover, liability or a payout.",
+  // Home (property) cover, D-30. PENDING REVIEW: drafts only, nothing here has been approved by a teammate.
+  "rule.home.police": "For a break-in or theft, make a police report as soon as you can and keep the reference number.",
+  "rule.home.fire": "For a fire, keep any fire and rescue report and do not throw away damaged items until your officer has seen them.",
+  "rule.home.water": "For water damage, keep the damaged items and take photos before you clean up, if it is safe to do so.",
+  "docs.home.police": "Police report reference (for a break-in or theft)",
+  "docs.home.photos": "Photos of the damage",
+  "docs.home.proof": "Receipts or proof of what was lost or damaged",
+  "docs.home.access": "Date and time you found the damage",
 } as const;
 
 export type TextKey = keyof typeof TEXT;
@@ -48,3 +57,4 @@ export function t(key: TextKey): string {
 }
 
 export const REQUIRED_DOC_KEYS: TextKey[] = ["docs.police", "docs.photos", "docs.licence", "docs.otherParty"];
+export const REQUIRED_HOME_DOC_KEYS: TextKey[] = ["docs.home.police", "docs.home.photos", "docs.home.proof", "docs.home.access"];

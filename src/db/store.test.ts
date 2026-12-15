@@ -25,8 +25,9 @@ afterEach(() => vi.restoreAllMocks());
 const historyCount = (id: string) => store.getHistory(id).length;
 
 describe("seed", () => {
-  it("loads 12 claims and 5 users", () => {
-    expect(store.listClaims()).toHaveLength(12);
+  it("loads 14 claims (12 car, 2 home) and 5 users", () => {
+    expect(store.listClaims()).toHaveLength(14);
+    expect(store.listClaims().filter((c) => c.line === "property")).toHaveLength(2);
     expect(store.listUsers()).toHaveLength(5);
     expect(store.listUsers().map((u) => u.id).sort()).toEqual(SEED_USERS.map((u) => u.id).sort());
   });
@@ -135,6 +136,32 @@ describe("createClaim", () => {
     expect(fresh.createClaim(input({ incidentAt: "2026-12-12T10:00:00.000Z" }), aina, NOW).duplicateOf).toBeNull();
     expect(fresh.createClaim(input({ plate: "ZZZ 0000" }), aina, NOW).duplicateOf).toBeNull();
   });
+  describe("home (property) claims, D-30", () => {
+    const home = (over: Record<string, unknown> = {}) => input({
+      line: "property", what: "break_in", plate: "", address: "No. 12, Jalan Setia 3/4, Setia Alam", drivable: false, ...over,
+    });
+    it("stores the address, not a plate, and treats the home as drivable", () => {
+      const c = fresh.createClaim(home(), aina, NOW);
+      expect(c).toMatchObject({ line: "property", address: "No. 12, Jalan Setia 3/4, Setia Alam", plate: "", drivable: true });
+    });
+    it("flags a duplicate by address (ignoring case and spaces) on the same Malaysia date", () => {
+      const first = fresh.createClaim(home(), aina, NOW);
+      const dup = fresh.createClaim(home({ address: "  no. 12, jalan setia 3/4, setia alam ", incidentAt: "2026-12-14T11:30:00.000Z" }), aina, NOW);
+      expect(dup.duplicateOf).toBe(first.id);
+    });
+    it("does not match a car claim's plate with a home claim, or a home address with a car", () => {
+      fresh.createClaim(input({ plate: "ZZZ 9001" }), aina, NOW);
+      expect(fresh.createClaim(home({ address: "ZZZ 9001" }), aina, NOW).duplicateOf).toBeNull();
+      fresh.createClaim(home(), aina, NOW);
+      expect(fresh.createClaim(input({ plate: "No. 12" }), aina, NOW).duplicateOf).toBeNull();
+    });
+    it("a fire keyword does not change a home claim's drivable flag, but still does for a car", () => {
+      const fire = "A house fire started in the kitchen.";
+      expect(fresh.createClaim(home({ what: "house_fire", description: fire }), aina, NOW).drivable).toBe(true);
+      expect(fresh.createClaim(input({ description: "Car caught fire." }), aina, NOW).drivable).toBe(false);
+    });
+  });
+
   it("uses Malaysia time for 'same date': 23:00Z and 01:00Z next day are the same MYT day", () => {
     const first = fresh.createClaim(input({ incidentAt: "2026-12-13T17:00:00.000Z" }), aina, NOW); // 14 Dec 01:00 MYT
     expect(fresh.createClaim(input({ incidentAt: "2026-12-14T10:00:00.000Z" }), aina, NOW).duplicateOf).toBe(first.id);
@@ -166,7 +193,7 @@ describe("small repository helpers", () => {
   });
   it("listClaimsFor returns only that claimant's claims", () => {
     expect(store.listClaimsFor("ahmad").every((c) => c.claimantId === "ahmad")).toBe(true);
-    expect(store.listClaimsFor("ahmad").length + store.listClaimsFor("aina").length).toBe(12);
+    expect(store.listClaimsFor("ahmad").length + store.listClaimsFor("aina").length).toBe(14);
   });
 });
 

@@ -117,3 +117,10 @@ AI gave: an outbox table, pinned email copy, SMTP sending after the response wit
 Decision: Mailtrap was the teammate's choice; the plan was approved before coding
 Why (in our words): —
 Commit: 15d9d43
+## J-16 · — · P5
+Asked: add home (property) cover beside car cover: break-in, house fire and similar, following the car flow (team, chat, 2026-12-15) *(paraphrase)*
+AI gave: claim `line`, home incident types, address instead of plate, home rules and documents marked PENDING REVIEW, D-30 (ADR)
+Decision: cover choice first; four home types plus "other"; address replaces plate; no car deadlines on home claims
+Why (in our words): —
+Commit: —
+
