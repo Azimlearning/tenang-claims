@@ -49,7 +49,8 @@ export default async function Header() {
         )}
         <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
           <ThemeToggleServer />
-          {user && mode && <GenuiModeToggle mode={mode} />}
+          {/* Demo switch for staff only; claimants always get live AI layouts */}
+          {user && user.role !== "claimant" && mode && <GenuiModeToggle mode={mode} />}
           {user ? (
             <>
               <span className="text-sm">

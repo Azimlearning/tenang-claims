@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C, AI_JOURNAL.md#J-14
  * Human review: — — (pending)
  */
 import { CircleCheck, Clock } from "lucide-react";
@@ -27,7 +27,8 @@ export default function DeadlineClock({ slots, ctx }: BlockProps) {
       data-pinned
       className={shell(
         ctx,
-        overdue ? "border-coral border-l-8 bg-coral/10" : done ? "" : urgent ? "border-2 border-sea" : "",
+        overdue ? "border-l-8" : urgent && !done ? "border-2" : "",
+        overdue ? { bg: "bg-coral/10", border: "border-coral" } : urgent && !done ? { border: "border-sea" } : undefined,
       )}
     >
       <div className={cx("flex items-start", dense ? "gap-2" : "gap-3")}>

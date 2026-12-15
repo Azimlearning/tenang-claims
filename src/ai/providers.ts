@@ -31,6 +31,8 @@ export interface ChainDeps {
   /** undefined = real client if OPENROUTER_API_KEY is set; null = hop disabled. */
   openrouter?: OpenRouterCall | null;
   anthropic?: AnthropicCall | null;
+  /** Hop order. Default: openrouter first, unless AI_PRIMARY=anthropic. */
+  order?: "anthropic-first" | "openrouter-first";
   timeoutMs?: number;
 }
 
@@ -79,7 +81,10 @@ function realOpenRouter(apiKey: string): OpenRouterCall {
         response_format: { type: "json_schema", json_schema: { name: toolName, schema: jsonSchema, strict: false } },
         temperature: 0.2,
         max_tokens: 3000, // headroom: reasoning models spend tokens before the JSON
-      },
+        // OpenRouter extension (docs: reasoning tokens guide). Nemotron reasons by default, which is slow for
+        // live layouts. OPENROUTER_REASONING=on keeps the model's own reasoning.
+        ...(process.env.OPENROUTER_REASONING === "on" ? {} : { reasoning: { enabled: false } }),
+      } as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming,
       { signal },
     );
     return res.choices[0]?.message?.content ?? "";
@@ -150,7 +155,11 @@ export async function callJsonChain<T>(req: ChainRequest<T>, deps: ChainDeps = {
   const openrouter = deps.openrouter === undefined ? (orKey ? realOpenRouter(orKey) : null) : deps.openrouter;
   const anthropic = deps.anthropic === undefined ? (anKey ? realAnthropic(anKey) : null) : deps.anthropic;
 
-  if (openrouter) {
+  // Order (D-28): the free OpenRouter model (Nemotron) first, Anthropic as the backup (team's choice 2026-12-15).
+  // AI_PRIMARY=anthropic puts Anthropic first, e.g. if the free model is too slow for live layouts on the day.
+  const hops: Array<() => Promise<{ data: T; source: ChainSource } | null>> = [];
+  const tryOpenRouter = async (): Promise<{ data: T; source: ChainSource } | null> => {
+    if (!openrouter) return null;
     try {
       const data = await withTimeout(ms, async (signal) => {
         const system = `${req.system}\n\nReply with ONE JSON object only: no prose, no code fences. It must match this JSON Schema:\n${JSON.stringify(req.jsonSchema)}`;
@@ -174,9 +183,10 @@ export async function callJsonChain<T>(req: ChainRequest<T>, deps: ChainDeps = {
     } catch (e) {
       warn("openrouter", e);
     }
-  }
-
-  if (anthropic) {
+    return null;
+  };
+  const tryAnthropic = async (): Promise<{ data: T; source: ChainSource } | null> => {
+    if (!anthropic) return null;
     try {
       const data = await withTimeout(ms, async (signal) => {
         const raw = await anthropic({ system: req.system, user: req.user, jsonSchema: req.jsonSchema, toolName: req.toolName, signal });
@@ -188,6 +198,13 @@ export async function callJsonChain<T>(req: ChainRequest<T>, deps: ChainDeps = {
     } catch (e) {
       warn("anthropic", e);
     }
+    return null;
+  };
+  const openrouterFirst = deps.order ? deps.order === "openrouter-first" : process.env.AI_PRIMARY !== "anthropic";
+  hops.push(...(openrouterFirst ? [tryOpenRouter, tryAnthropic] : [tryAnthropic, tryOpenRouter]));
+  for (const hop of hops) {
+    const r = await hop();
+    if (r) return r;
   }
   return null;
 }

@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-B
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-B, AI_JOURNAL.md#J-14
  * Human review: — — (pending)
  */
 import { cookies } from "next/headers";
@@ -13,15 +13,27 @@ import { GENUI_MODES, defaultMode, getPlan, type GenuiMode } from "@/genui/sourc
 import { apiHandler, json } from "@/server/http";
 import { GENUI_COOKIE, serverNow } from "@/app/api/_lib/common";
 
+const NEED_KEYS = ["bigText", "oneStep", "pictures", "hurry"] as const;
+
+// "?needs=bigText,pictures" (or "?needs=" for none): a preview of the claimant's OWN screen with other needs.
+const NeedsParam = z
+  .string()
+  .max(64)
+  .transform((s) => (s ? s.split(",") : []))
+  .pipe(z.array(z.enum(NEED_KEYS)).max(NEED_KEYS.length))
+  .refine((a) => !(a.includes("oneStep") && a.includes("hurry")), "oneStep and hurry cannot both be on");
+
 const Query = z.object({
   screen: z.enum(["report", "track"]),
   claimId: z.string().max(32).optional(),
   mode: z.enum(GENUI_MODES).optional(),
   as: z.string().max(64).optional(),
+  needs: NeedsParam.optional(),
 });
 
 // The adaptive plan for a screen. Needs come from the signed-in claimant; an officer on /demo/compare may
-// preview a claimant's needs with ?as=<claimantId> (officers only).
+// preview a claimant's needs with ?as=<claimantId> (officers only). A signed-in claimant may preview their OWN
+// screen with other needs (?needs=…, the "Adapt this screen" panel). It never saves; saving is PUT /api/me/needs.
 export const GET = apiHandler(async (req: Request) => {
   const user = await requireUser();
   const parsed = Query.safeParse(Object.fromEntries(new URL(req.url).searchParams));
@@ -36,9 +48,16 @@ export const GET = apiHandler(async (req: Request) => {
     if (!target || target.role !== "claimant") throw new HttpError(400, "`as` must be an existing claimant.");
     needs = target.needs;
   }
+  if (q.needs !== undefined) {
+    if (q.as) throw new HttpError(400, "Use either `as` or `needs`, not both.");
+    if (user.role !== "claimant") throw new HttpError(403, "Only a claimant can preview their own screen with other needs.");
+    const on = q.needs;
+    needs = { bigText: on.includes("bigText"), oneStep: on.includes("oneStep"), pictures: on.includes("pictures"), hurry: on.includes("hurry") };
+  }
 
   // Mode precedence: query → cookie → GENUI_MODE env default.
-  const cookieMode = (await cookies()).get(GENUI_COOKIE)?.value;
+  // The demo-mode cookie is honoured for staff only; a claimant always gets the default (live AI when keys exist).
+  const cookieMode = user.role === "claimant" ? undefined : (await cookies()).get(GENUI_COOKIE)?.value;
   const mode: GenuiMode = q.mode ?? ((GENUI_MODES as readonly string[]).includes(cookieMode ?? "") ? (cookieMode as GenuiMode) : defaultMode());
 
   let pins: ScreenPins;

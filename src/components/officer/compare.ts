@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-D
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-D, AI_JOURNAL.md#J-14
  * Human review: — — (pending)
  */
 import type { RenderPlan } from "../../genui/plan";
@@ -40,4 +40,10 @@ export function compareFact(left: Map<string, string>, right: Map<string, string
   if (l === undefined) return "same-right-only";
   if (r === undefined) return "same-left-only";
   return l === r ? "same" : "different";
+}
+
+/** The same check across any number of screens: every screen that shows the fact must show the same value. */
+export function agreeAll(maps: Map<string, string>[], key: string): { same: boolean; shownIn: number } {
+  const values = maps.map((m) => m.get(key)).filter((v): v is string => v !== undefined);
+  return { same: values.every((v) => v === values[0]), shownIn: values.length };
 }

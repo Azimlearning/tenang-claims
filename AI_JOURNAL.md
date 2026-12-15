@@ -106,7 +106,7 @@ Commit: —
 
 ## J-14 · — · P1
 Asked: make the generative UI more expressive, the demo's wow factor *(paraphrase)*
-AI gave: groundwork only so far: `src/genui/explain.ts`, lock badges on pinned values, card density per stated need
+AI gave: lock badges on pinned values, card density per stated need, "Adapt this screen" with live redesign, "Why this layout?" panel, 4-column compare slide with a Rogue AI column; live layouts by default and the mode switch hidden from claimants (D-28)
 Decision: —
 Why (in our words): —
 Commit: —

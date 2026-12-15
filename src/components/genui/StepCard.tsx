@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C, AI_JOURNAL.md#J-14
  * Human review: — — (pending)
  */
 "use client";
@@ -13,8 +13,9 @@ import { fmtDateTime, fromLocalInput } from "../claimant/format";
 import { Button, cx } from "../ui/primitives";
 import FieldControl from "./fields";
 import { FIELD_META, WIZARD_ORDER } from "./fieldMeta";
+import PinLock from "./PinLock";
 import { useReportForm, type FormValues } from "./reportForm";
-import type { BlockProps } from "./context";
+import { shell, type BlockProps } from "./context";
 
 // StepCard: ONE big question per screen (the "one step at a time" persona). The model sets tone, depth and pictures;
 // requiredFields and legal lines are pinned. Order: what, when, where, plate, injured, drivable, police, description,
@@ -32,7 +33,7 @@ function answerText(field: FieldId, v: FormValues): string {
   }
 }
 
-export default function StepCard({ slots }: BlockProps) {
+export default function StepCard({ slots, ctx }: BlockProps) {
   const f = useReportForm();
   const [step, setStep] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -52,6 +53,7 @@ export default function StepCard({ slots }: BlockProps) {
   const review = step === WIZARD_ORDER.length;
   const field = WIZARD_ORDER[step];
   const meta = review ? null : FIELD_META[field];
+  const roomy = ctx.density === "roomy";
 
   function next() {
     if (!review && !f!.validate([field], required)) return;
@@ -59,10 +61,11 @@ export default function StepCard({ slots }: BlockProps) {
   }
 
   return (
-    <section aria-label="Report an accident, one step at a time" className="space-y-6 rounded-2xl border border-line bg-card p-5 shadow-sm sm:p-8">
+    <section aria-label="Report an accident, one step at a time" className={shell(ctx)}>
+      <div className="space-y-6">
       <div className="space-y-2">
         <p className="font-semibold" aria-live="polite">Step {step + 1} of {TOTAL}</p>
-        <div role="progressbar" aria-label="Progress" aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={step + 1} className="h-2.5 overflow-hidden rounded-full bg-line">
+        <div role="progressbar" aria-label="Progress" aria-valuemin={1} aria-valuemax={TOTAL} aria-valuenow={step + 1} className={cx("overflow-hidden rounded-full bg-line", roomy ? "h-4" : "h-2.5")}>
           <div className="h-full rounded-full bg-sea transition-all" style={{ width: `${((step + 1) / TOTAL) * 100}%` }} />
         </div>
       </div>
@@ -77,7 +80,7 @@ export default function StepCard({ slots }: BlockProps) {
         className="space-y-6"
       >
         <div className="space-y-2">
-          <h2 id="step-question" ref={heading} tabIndex={-1} className="text-2xl font-bold outline-none sm:text-3xl">
+          <h2 id="step-question" ref={heading} tabIndex={-1} className={cx("font-bold outline-none", roomy ? "text-3xl sm:text-4xl" : "text-2xl sm:text-3xl")}>
             {review ? "Check your answers" : meta!.question}
           </h2>
           <p className="text-muted">
@@ -126,7 +129,12 @@ export default function StepCard({ slots }: BlockProps) {
         </div>
       </form>
 
-      {legal.map((l) => <p key={l} className="text-sm text-muted">{l}</p>)}
+      {legal.map((l) => (
+        <p key={l} className="text-sm text-muted">
+          {l} <PinLock what="legal text" />
+        </p>
+      ))}
+      </div>
     </section>
   );
 }
