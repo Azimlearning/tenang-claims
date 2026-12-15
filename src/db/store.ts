@@ -392,6 +392,9 @@ export class Store {
 const g = globalThis as unknown as { __tenangStore?: Store };
 
 export function getStore(): Store {
+  // A hot reload can leave an old Store from before a code change (e.g. missing a new method).
+  // If the kept object is not an instance of the current class, open a fresh one.
+  if (g.__tenangStore && !(g.__tenangStore instanceof Store)) g.__tenangStore = undefined;
   if (!g.__tenangStore) {
     // ASSUMED (A-05): default DB path. v2 because the manager role changed the users CHECK constraint
     // and added history.kind; older files keep the old schema (no migration, the demo seeds fresh).
