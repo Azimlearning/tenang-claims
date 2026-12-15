@@ -89,6 +89,38 @@ export const URGENT_REASON_LABEL: Record<UrgentReason, string> = {
   other: "Something else is urgent",
 };
 
+/** The plans a policy can be (P6, D-38). Fictional demo plans: what each one lists is in `src/core/policy.ts` (A-13). */
+export const PLANS = ["comprehensive", "third_party_fire_theft", "third_party", "houseowner", "householder"] as const;
+export type PlanId = (typeof PLANS)[number];
+export const PLAN_LINE: Record<PlanId, Line> = {
+  comprehensive: "vehicle", third_party_fire_theft: "vehicle", third_party: "vehicle", houseowner: "property", householder: "property",
+};
+/** Optional extras on a policy. Only flood cover exists in this demo. */
+export const ADD_ONS = ["flood"] as const;
+export type AddOn = (typeof ADD_ONS)[number];
+
+/**
+ * A claimant's own (fictional) insurance policy. Every claim is filed under one (D-38).
+ * Dates are Malaysia calendar days, "YYYY-MM-DD", both ends included. Money is integer sen.
+ */
+export interface Policy {
+  id: string;
+  holderId: string;
+  /** Fictional policy number. */
+  policyNo: string;
+  line: Line;
+  plan: PlanId;
+  /** The insured car's plate (car policies). Empty for home policies. */
+  plate: string;
+  /** The insured property's address (home policies). Empty for car policies. */
+  address: string;
+  startsAt: string;
+  endsAt: string;
+  sumInsuredSen: number;
+  excessSen: number;
+  addOns: AddOn[];
+}
+
 export interface Claim {
   id: string;
   claimantId: string;
@@ -101,6 +133,8 @@ export interface Claim {
   location: string;
   description: string;
   line: Line;
+  /** The policy this claim was filed under (D-38). Null for claims made before policies existed and not matched. */
+  policyId: string | null;
   /** Vehicle plate, used for the duplicate flag on car claims. Empty for home claims. Fake values only. */
   plate: string;
   /** Property address, used for the duplicate flag on home claims. Empty for car claims. Fake values only. */

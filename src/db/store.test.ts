@@ -274,3 +274,27 @@ describe("markUrgent (D-31)", () => {
     expect(r).toMatchObject({ ok: true, claim: { claimantUrgent: true, urgentReason: "someone_hurt", injured: true } });
   });
 });
+
+describe("policies (D-38)", () => {
+  const AHMAD = { id: "ahmad", name: "Pakcik Ahmad", role: "claimant" as const, needs: SEED_USERS[0].needs };
+  const input = { what: "collision" as const, incidentAt: "2026-12-15T01:00:00Z", location: "Test Road", description: "Test", injured: false, drivable: true, policeReportFiled: true, estimatedSen: null };
+  it("seeds policies and links the seed claims by claimant + plate or address", () => {
+    expect(store.listPolicies("ahmad").map((p) => p.id).sort()).toEqual(["pol-ahmad-car", "pol-ahmad-home"]);
+    expect(store.getClaim("TN-1002")?.policyId).toBe("pol-ahmad-car");
+    expect(store.getClaim("TN-1014")?.policyId).toBe("pol-ahmad-home");
+    expect(store.getClaim("TN-1001")?.policyId).toBe("pol-aina-car");
+  });
+  it("copies the line and plate from the policy and ignores what the caller sends", () => {
+    const c = store.createClaim({ ...input, policyId: "pol-ahmad-car", line: "property", plate: "FAKE 1", address: "Somewhere" }, AHMAD, NOW);
+    expect(c).toMatchObject({ line: "vehicle", plate: "BKD 2002", address: "", policyId: "pol-ahmad-car" });
+  });
+  it("refuses a policy that belongs to someone else", () => {
+    expect(() => store.createClaim({ ...input, policyId: "pol-aina-car" }, AHMAD, NOW)).toThrow();
+  });
+  it("backfill links old claims once and leaves unmatched ones alone", () => {
+    store.db.exec("UPDATE claims SET policy_id = NULL");
+    expect(store.backfillPolicyLinks()).toBeGreaterThan(0);
+    expect(store.backfillPolicyLinks()).toBe(0);
+    expect(store.getClaim("TN-1005")?.policyId).toBeNull(); // plate WXC 3003 has no policy
+  });
+});

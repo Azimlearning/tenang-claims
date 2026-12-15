@@ -10,7 +10,7 @@ import { buildChecklist, buildReviewPrompt, reviewClaim } from "./review";
 const NOW = new Date("2026-03-10T10:00:00.000Z");
 const clean: Claim = {
   id: "TNG-0001", claimantId: "u1", claimantName: "Test Claimant", assigneeId: "o1", assigneeName: "Test Officer", status: "in_review",
-  what: "collision", incidentAt: "2026-03-10T06:00:00.000Z", location: "Test Road", line: "vehicle", address: "", plate: "TST 1234", injured: false, drivable: true,
+  what: "collision", incidentAt: "2026-03-10T06:00:00.000Z", location: "Test Road", line: "vehicle", policyId: null, address: "", plate: "TST 1234", injured: false, drivable: true,
   description: "Another car hit mine at the junction and drove off slowly. I have photos of the damage.", policeReportFiled: true, estimatedSen: 120000,
   keywordHits: [], duplicateOf: null, aiHint: null, claimantUrgent: false, urgentReason: null, urgentNote: null, urgentAt: null, createdAt: "2026-03-10T07:00:00.000Z", updatedAt: "2026-03-10T08:00:00.000Z",
 };
@@ -76,5 +76,22 @@ describe("prompt and checklist", () => {
     expect(user.slice(open, close)).toContain("RM 9,999");
     expect(user.slice(0, open) + user.slice(close)).not.toContain("9,999");
     expect(system).not.toContain("9,999");
+  });
+});
+
+describe("policy items (D-38)", () => {
+  const policy = {
+    id: "p1", holderId: "u1", policyNo: "TST-1", line: "vehicle" as const, plan: "third_party" as const, plate: "TST 1234", address: "",
+    startsAt: "2026-01-01", endsAt: "2026-12-31", sumInsuredSen: 5_000_000, excessSen: 40_000, addOns: [],
+  };
+  it("a claim with no linked policy gets one neutral row", () => {
+    const row = buildChecklist(clean, NOW).find((i) => i.key === "policy");
+    expect(row).toMatchObject({ ok: true, info: true });
+  });
+  it("downgrades approve to escalate when the policy check flags the incident type", async () => {
+    const r = await reviewClaim(clean, [], NOW, { ...say({ recommendation: "approve" }), policy });
+    expect(r.checklist.find((i) => i.key === "cover")?.ok).toBe(false);
+    expect(r.recommendation).toBe("escalate");
+    expect(r.notes.join(" ")).toMatch(/policy check/);
   });
 });

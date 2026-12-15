@@ -22,7 +22,7 @@ export function makeClaim(status: Status = "info_requested", over: Partial<Claim
     id: "TN-1001", claimantId: "ahmad", claimantName: "Pakcik Ahmad",
     assigneeId: status === "submitted" ? null : "meiling", assigneeName: status === "submitted" ? null : "Officer Mei Ling",
     status, what: "collision", incidentAt, location: "Persiaran Kayangan, Shah Alam",
-    description: "Low-speed collision at a junction. Side mirror damaged.", line: "vehicle", plate: "BKD 2002", address: "",
+    description: "Low-speed collision at a junction. Side mirror damaged.", line: "vehicle", policyId: null, plate: "BKD 2002", address: "",
     injured: false, drivable: true, policeReportFiled: false, estimatedSen: 145050, keywordHits: [], duplicateOf: null, aiHint: null, claimantUrgent: false, urgentReason: null, urgentNote: null, urgentAt: null,
     createdAt: incidentAt, updatedAt: new Date(NOW.getTime() - 2 * HOUR_MS).toISOString(), ...over,
   };

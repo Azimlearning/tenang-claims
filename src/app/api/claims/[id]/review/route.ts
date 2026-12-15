@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-22
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-22, AI_JOURNAL.md#J-24
  * Human review: — — (pending)
  */
 import { z } from "zod";
@@ -19,6 +19,9 @@ export const POST = apiHandler(async (_req: Request, ctx: RouteContext<"/api/cla
   if (!parsed.success) throw new HttpError(400, "Invalid claim id.");
   const store = getStore();
   const claim = requireOwnerOrOfficer(user, store.getClaim(parsed.data.id));
-  const review = await reviewClaim(claim, store.getHistory(claim.id), store.clock().now(), { actor: { id: user.id, role: user.role } });
+  const review = await reviewClaim(claim, store.getHistory(claim.id), store.clock().now(), {
+    actor: { id: user.id, role: user.role },
+    policy: claim.policyId ? store.getPolicy(claim.policyId) : null,
+  });
   return json({ review });
 });

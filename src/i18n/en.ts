@@ -1,8 +1,9 @@
 /**
  * AI-USAGE: assisted
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-03, AI_JOURNAL.md#J-17
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-03, AI_JOURNAL.md#J-17, AI_JOURNAL.md#J-24
  * Human review: — — (pending: wording of legal and warning text)
  *   PENDING REVIEW (P5, D-30): every "home." key and "docs.home.*" below is a draft. Not approved by the team yet.
+ *   PENDING REVIEW (P6, D-38): every "policy." and "plan." key below is a draft (A-13). Not approved by the team yet.
  */
 
 // ALL pinned legal, warning and rule text. Pre-approved. The AI may pick a key, never write the words (D-06).
@@ -60,6 +61,50 @@ export const TEXT = {
   "docs.home.photos": "Photos of the damage",
   "docs.home.proof": "Receipts or proof of what was lost or damaged",
   "docs.home.access": "Date and time you found the damage",
+  // Policy checks (P6, D-38). PENDING REVIEW: drafts only (A-13). Placeholders in {braces} are filled by code. Warnings never say what is covered.
+  "policy.chooser.title": "Which policy is this about?",
+  "policy.chooser.intro": "Your claim is filed under one of your own policies. The policy sets the car or property, and the dates it covers.",
+  "policy.chooser.none": "There is no policy on your account, so a claim cannot be started in this demo.",
+  "policy.chooser.change": "Choose a different policy",
+  "policy.ended": "Ended on {date}",
+  "policy.upcoming": "Starts on {date}",
+  "policy.notChosen": "That policy cannot be used. Please choose one of your active policies.",
+  "policy.label.policyNo": "Policy number",
+  "policy.label.plan": "Plan",
+  "policy.label.for": "Insured",
+  "policy.label.period": "Period",
+  "policy.label.sum": "Sum insured",
+  "policy.label.excess": "Excess",
+  "policy.label.addOns": "Add-ons",
+  "policy.addOn.flood": "Flood and water damage",
+  "policy.addOns.none": "None",
+  "policy.card.claimant": "Your policy",
+  "policy.card.officer": "Policy check",
+  "policy.card.none": "No policy linked",
+  "policy.card.noneBody": "This claim was made before policies were added and does not match one. Nothing was checked against a policy.",
+  "policy.card.noFlags": "Nothing to flag from the policy check. An officer still decides.",
+  "policy.card.flagsIntro": "Flags are warnings, not decisions. A claims officer decides what is covered.",
+  "policy.live.intro": "Filing under {plan}, {insured}. Policy {no}, {start} to {end}.",
+  "policy.readonly": "From your policy {no}. It cannot be changed here.",
+  "policy.err.period": "Your policy {no} was not active on that date. It runs from {start} to {end}.",
+  "policy.err.date": "Please give a valid date and time.",
+  "policy.err.future": "The accident time cannot be in the future.",
+  "policy.err.kind": "That incident type is not part of this cover.",
+  "policy.err.line": "That does not match the cover of this policy.",
+  "policy.flag.not_in_plan": "Your plan may not cover this kind of incident. You can still send the claim. An officer decides.",
+  "policy.flag.needs_add_on": "Flood and water damage usually needs an extra add-on, and this policy does not list it. You can still send the claim. An officer decides.",
+  "policy.flag.over_sum_insured": "Your estimate is above the sum insured on this policy ({sum}). You can still send the claim. An officer decides.",
+  "policy.flag.expiring_soon": "This policy ends on {date}.",
+  "policy.check.policy": "Policy on file and active on the incident date",
+  "policy.check.cover": "Incident type is not flagged by the policy check",
+  "policy.check.limit": "Estimate is within the sum insured",
+  "policy.check.noPolicy": "No policy is linked to this claim, so Tenang could not check it against a policy.",
+  "policy.check.ok": "The policy check raised nothing.",
+  "plan.comprehensive": "Comprehensive car plan",
+  "plan.third_party_fire_theft": "Third-party, fire and theft car plan",
+  "plan.third_party": "Third-party car plan",
+  "plan.houseowner": "Houseowner plan (the building)",
+  "plan.householder": "Householder plan (the contents)",
 } as const;
 
 /** The emergency phone number shown by the "call 999" priority action. */

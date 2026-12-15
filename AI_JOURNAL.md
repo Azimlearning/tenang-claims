@@ -118,6 +118,13 @@ Decision: —
 Why (in our words): —
 Commit: —
 
+## J-24 · — · P1
+Asked: input validation should relate back to a person's own insurance, which insurance they take *(paraphrase)*
+AI gave: policies per claimant (fictional); claims filed under one policy that fixes the line, plate or address and the dates; period errors and soft cover flags, shown live, on both claim views and in the AI review checklist (D-38, A-13)
+Decision: —
+Why (in our words): —
+Commit: —
+
 ## J-23 · — · P1
 Asked: a photo uploaded by the customer does not show on the user side or the officer side *(paraphrase)*
 AI gave: real photo upload (shrink in browser, store in SQLite, type by magic bytes) and a gallery on both claim views (D-37)

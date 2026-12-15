@@ -12,8 +12,8 @@ export function json(data: unknown, status = 200): Response {
   return Response.json(data, { status });
 }
 
-export function apiError(status: number, message: string): Response {
-  return Response.json({ error: message }, { status });
+export function apiError(status: number, message: string, field?: string): Response {
+  return Response.json(field ? { error: message, field } : { error: message }, { status });
 }
 
 export async function parseBody<T extends z.ZodType>(req: Request, schema: T): Promise<z.infer<T>> {

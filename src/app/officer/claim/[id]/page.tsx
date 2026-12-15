@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-D
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-D, AI_JOURNAL.md#J-24
  * Human review: — — (pending)
  */
 import Link from "next/link";
@@ -15,6 +15,7 @@ import { Badge, Card, STATUS_TONE, cx } from "@/components/ui/primitives";
 import type { MoveView } from "@/components/officer/ClaimActions";
 import { ReviewAndActions } from "@/components/officer/AiReviewPanel";
 import PhotoGallery from "@/components/claimant/PhotoGallery";
+import PolicyCard from "@/components/claimant/PolicyCard";
 import { Siren } from "lucide-react";
 import { URGENT_REASON_LABEL } from "@/core/types";
 import { ReassignForm } from "@/components/manager/ReassignForm";
@@ -185,6 +186,8 @@ export default async function OfficerClaimPage({ params }: PageProps<"/officer/c
                 </p>
               )}
             </Card>
+
+            <PolicyCard policy={claim.policyId ? store.getPolicy(claim.policyId) : null} claim={claim} audience="officer" />
 
             <Card>
               <h2 className="mb-2 flex items-center justify-between text-base font-semibold">

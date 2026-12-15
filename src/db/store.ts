@@ -10,8 +10,8 @@ import { dirname } from "node:path";
 import { TERMINAL, checkTransition, type Actor, type Status } from "../core/status";
 import { scanKeywords, raiseFlags } from "../core/keywords";
 import { offsetClock, type Clock } from "../core/clock";
-import { DEFAULT_NEEDS, type AiHint, type Claim, type HistoryRow, type IncidentKind, type Line, type Needs, type UrgentReason, type User } from "../core/types";
-import { seed } from "./seed";
+import { DEFAULT_NEEDS, type AddOn, type AiHint, type Claim, type HistoryRow, type IncidentKind, type Line, type Needs, type PlanId, type Policy, type UrgentReason, type User } from "../core/types";
+import { seed, seedPolicies } from "./seed";
 import { chainHash, GENESIS, LEGACY } from "../core/chain";
 import { hashPassword } from "../auth/password";
 import { PHOTO_LIMITS, type PhotoMeta, type PhotoMime, type PhotoNote } from "../core/photos";
@@ -39,6 +39,12 @@ CREATE TABLE IF NOT EXISTS history (
   kind TEXT NOT NULL DEFAULT 'status' CHECK (kind IN ('status','reassign'))
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS policies (
+  id TEXT PRIMARY KEY, holder_id TEXT NOT NULL REFERENCES users(id), policy_no TEXT NOT NULL,
+  line TEXT NOT NULL CHECK (line IN ('vehicle','property')), plan TEXT NOT NULL,
+  plate TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', starts_at TEXT NOT NULL, ends_at TEXT NOT NULL,
+  sum_insured_sen INTEGER NOT NULL, excess_sen INTEGER NOT NULL, add_ons_json TEXT NOT NULL DEFAULT '[]'
+);
 CREATE TABLE IF NOT EXISTS photos (
   id INTEGER PRIMARY KEY AUTOINCREMENT, claim_id TEXT NOT NULL REFERENCES claims(id), mime TEXT NOT NULL,
   bytes INTEGER NOT NULL, data BLOB NOT NULL, uploaded_by TEXT NOT NULL, at TEXT NOT NULL
@@ -82,6 +88,8 @@ export class Store {
     this.ensureColumn("claims", "urgent_at", "TEXT");
     // D-34: AI photo notes (JSON of a PhotoNote; NULL until the model has answered).
     this.ensureColumn("photos", "ai_note_json", "TEXT");
+    // D-38: every claim is filed under one of the claimant's policies. Old rows keep NULL until backfillPolicyLinks().
+    this.ensureColumn("claims", "policy_id", "TEXT REFERENCES policies(id)");
     this.initNotifications(); // D-33
   }
 
@@ -230,6 +238,59 @@ export class Store {
     return { ok: true, checked, brokenAtId: null };
   }
 
+  // ------------------------------------------------------------ policies (D-38)
+
+  private toPolicy(r: Row): Policy {
+    return {
+      id: String(r.id), holderId: String(r.holder_id), policyNo: String(r.policy_no), line: r.line === "property" ? "property" : "vehicle",
+      plan: r.plan as PlanId, plate: String(r.plate ?? ""), address: String(r.address ?? ""), startsAt: String(r.starts_at), endsAt: String(r.ends_at),
+      sumInsuredSen: Number(r.sum_insured_sen), excessSen: Number(r.excess_sen), addOns: JSON.parse(String(r.add_ons_json || "[]")) as AddOn[],
+    };
+  }
+  insertPolicy(p: Policy): void {
+    this.db
+      .prepare(
+        `INSERT INTO policies (id, holder_id, policy_no, line, plan, plate, address, starts_at, ends_at, sum_insured_sen, excess_sen, add_ons_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(p.id, p.holderId, p.policyNo, p.line, p.plan, p.plate, p.address, p.startsAt, p.endsAt, p.sumInsuredSen, p.excessSen, JSON.stringify(p.addOns));
+  }
+  getPolicy(id: string): Policy | null {
+    const r = this.db.prepare("SELECT * FROM policies WHERE id = ?").get(id) as Row | undefined;
+    return r ? this.toPolicy(r) : null;
+  }
+  /** One person's policies, newest period first. Scoped to the holder: nobody lists another person's. */
+  listPolicies(holderId: string): Policy[] {
+    return (this.db.prepare("SELECT * FROM policies WHERE holder_id = ? ORDER BY ends_at DESC, id").all(holderId) as Row[]).map((r) => this.toPolicy(r));
+  }
+  policyCount(): number {
+    return Number((this.db.prepare("SELECT COUNT(*) AS n FROM policies").get() as Row).n);
+  }
+
+  /**
+   * Link claims made before policies existed: same claimant and same plate (car) or address (home), newest period first.
+   * Only touches claims with no policy yet, so it is safe to run on every start. Claims with no match stay unlinked.
+   */
+  backfillPolicyLinks(): number {
+    const open = this.db.prepare("SELECT id, claimant_id, line, plate, address FROM claims WHERE policy_id IS NULL").all() as Row[];
+    const find = this.db.prepare(
+      `SELECT id FROM policies WHERE holder_id = ? AND line = ? AND
+         (CASE WHEN line = 'property' THEN lower(trim(address)) = lower(trim(?)) ELSE upper(replace(plate,' ','')) = upper(replace(?,' ','')) END)
+       ORDER BY ends_at DESC LIMIT 1`,
+    );
+    const link = this.db.prepare("UPDATE claims SET policy_id = ? WHERE id = ? AND policy_id IS NULL");
+    return this.tx(() => {
+      let n = 0;
+      for (const c of open) {
+        const key = c.line === "property" ? String(c.address ?? "") : String(c.plate ?? "");
+        if (!key.trim()) continue;
+        const hit = find.get(String(c.claimant_id), String(c.line), key, key) as Row | undefined;
+        if (hit) { link.run(String(hit.id), String(c.id)); n++; }
+      }
+      return n;
+    });
+  }
+
   // ------------------------------------------------------------ claims
 
   private static readonly SELECT = `SELECT c.*, cu.name AS claimant_name, au.name AS assignee_name
@@ -248,6 +309,7 @@ export class Store {
       location: String(r.location),
       description: String(r.description),
       line: (r.line === "property" ? "property" : "vehicle") as Line,
+      policyId: (r.policy_id as string) ?? null,
       plate: String(r.plate),
       address: String(r.address ?? ""),
       injured: !!r.injured,
@@ -325,6 +387,8 @@ export class Store {
       what: IncidentKind; incidentAt: string; location: string; description: string;
       /** Car claims give a plate; home claims give an address. Defaults to a car claim. */
       line?: Line; plate?: string; address?: string;
+      /** D-38: the policy the claim is filed under. It decides the line and fixes the plate or address (the input values are ignored). */
+      policyId?: string | null;
       injured: boolean; drivable: boolean; policeReportFiled: boolean; estimatedSen: number | null;
       urgent?: { reason: UrgentReason; note: string | null } | null;
     },
@@ -333,9 +397,11 @@ export class Store {
     id?: string,
   ): Claim {
     const kw = scanKeywords(input.description);
-    const line: Line = input.line ?? "vehicle";
-    const plate = line === "vehicle" ? (input.plate ?? "").trim() : "";
-    const address = line === "property" ? (input.address ?? "").trim() : "";
+    const policy = input.policyId ? this.getPolicy(input.policyId) : null;
+    if (input.policyId && (!policy || policy.holderId !== claimant.id)) throw new Error("createClaim: the policy is missing or belongs to someone else");
+    const line: Line = policy?.line ?? input.line ?? "vehicle";
+    const plate = policy ? policy.plate : line === "vehicle" ? (input.plate ?? "").trim() : "";
+    const address = policy ? policy.address : line === "property" ? (input.address ?? "").trim() : "";
     const flags = raiseFlags({ injured: input.injured, drivable: input.drivable }, kw);
     // A home claim has no drivable question: it is stored as drivable and the car-only keyword does not apply.
     const drivable = line === "vehicle" ? flags.drivable : true;
@@ -346,12 +412,12 @@ export class Store {
       this.db
         .prepare(
           `INSERT INTO claims (id, claimant_id, assignee_id, status, what, incident_at, location, description, plate,
-           injured, drivable, police_report_filed, estimated_sen, keyword_hits_json, duplicate_of, created_at, updated_at, line, address)
-           VALUES (?, ?, NULL, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           injured, drivable, police_report_filed, estimated_sen, keyword_hits_json, duplicate_of, created_at, updated_at, line, address, policy_id)
+           VALUES (?, ?, NULL, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(claimId, claimant.id, input.what, input.incidentAt, input.location, input.description, plate,
           flags.injured ? 1 : 0, drivable ? 1 : 0, input.policeReportFiled ? 1 : 0, input.estimatedSen,
-          JSON.stringify(kw.matched), dup, ts, ts, line, address);
+          JSON.stringify(kw.matched), dup, ts, ts, line, address, policy?.id ?? null);
       this.appendHistory(claimId, claimant.id, null, "submitted", "Claim reported", ts);
       if (input.urgent) this.writeUrgent(claimId, input.urgent.reason, input.urgent.note, ts);
       return this.getClaim(claimId)!;
@@ -570,6 +636,9 @@ export function getStore(): Store {
     // and added history.kind; older files keep the old schema (no migration, the demo seeds fresh).
     const s = new Store(process.env.TENANG_DB_PATH || "./data/tenang-v3.db");
     if (s.isEmpty()) seed(s, new Date());
+    // D-38: a database from before policies gets the demo policies once, then its old claims are linked by claimant + plate/address.
+    else if (s.policyCount() === 0) seedPolicies(s, new Date());
+    s.backfillPolicyLinks();
     // D-23: demo password for accounts that have none yet (set DEMO_PASSWORD to change it).
     s.ensurePasswords(process.env.DEMO_PASSWORD || "demo1234");
     g.__tenangStore = s;

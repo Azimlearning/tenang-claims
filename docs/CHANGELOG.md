@@ -13,6 +13,22 @@ Entry format:
 ```
 
 ---
+### 2026-12-15 — P6 built: claims checked against the claimant's own policy
+
+- **Changed:**
+  - Core: `Policy`, `PLANS`, `Claim.policyId` in `src/core/types.ts`; new pure `src/core/policy.ts` (coverage table, `checkClaimAgainstPolicy`, `policyStatus`) + `policy.test.ts`.
+  - Store: `policies` table, `claims.policy_id` column (added to existing databases), `insertPolicy` / `getPolicy` / `listPolicies`, `backfillPolicyLinks()`; `createClaim` takes `policyId` and copies line, plate or address from the policy. `seed.ts`: five fictional policies (`seedPolicies`), also seeded once into a database that has none; `getStore` backfills old claims on start.
+  - API: `POST /api/claims` needs `policyId` (404 / 403), derives the line (disagreeing `line` is 400), ignores client plate and address, returns `{ claim, flags }`; errors are 400 with a `field`. `apiError` gained an optional `field`. The review route passes the policy to the AI review.
+  - Screens: `/claim/new` is now "Which policy is this about?" (`?policy=ID`, ended policies greyed); read-only plate or address and a live "Your policy" note (`PolicyNote.tsx`) with warning flags and an inline date error; "Tell your story" never touches the plate. New `PolicyCard.tsx`: "Your policy" on the claimant tracker, "Policy check" on the officer and manager claim view ("No policy linked" when none).
+  - AI review (`src/ai/review.ts`): checklist items `policy`, `cover`, `limit`; code cap turns "approve" into "escalate" when one fails; the offline mock escalates too.
+  - Pinned text for all policy wording in `src/i18n/en.ts`. Fixtures gained `policyId: null`; `e2e/happy-path.spec.ts` now files as Ahmad under `pol-ahmad-car`.
+  - Docs: D-38, A-13, PRD §7, TASKS P6, README, SECURITY T22, AI_JOURNAL J-24.
+- **Decided:** D-38. Flags only warn and say an officer decides; errors are limited to things that cannot be right (date outside the period, future date, wrong line). A-13: plans, table, limits and seed policies are fictional.
+- **Deviations:** Added a current householder policy for Aina at her seeded Setia Alam address (plan listed only an expired one), so her seeded break-in claim links to a policy; the expired one is for an older address. Seed claims on plates with no policy (for example WXC 3003, BKE 5005) stay "No policy linked". The live check created two test claims in the demo database (TN-1016 for Ahmad, one for Aina under her third-party policy).
+- **Verified:** `npx tsc --noEmit` exit 0. `npx vitest run`: 34 files, 374 tests passed. Live on `next dev` (port 3000): Ahmad under `pol-ahmad-car` gave 201 with no flags; incident date in 2020 gave 400 (`field: incidentAt`); Aina's collision under her third-party, fire and theft policy gave 201 with a `not_in_plan` flag; Ahmad with Aina's policy id gave 403; `/claim/new` gave 200 and listed the policies; the demo database migrated in place (policies seeded, seed claims linked); the officer claim page showed the Policy check card and the review checklist showed the `cover` item failing. Not run: Playwright e2e, `npm run build`, a visual check in a browser.
+- **Known issues / next steps:** Coverage table and wording need a teammate's review (A-13, PENDING REVIEW in `en.ts`). No screens to buy, renew or edit policies. The urgency score is unchanged.
+
+---
 ### 2026-12-15 — Photos, super urgent, AI review, AI notifications, photo notes, voice story, profiles and situations
 
 - **Changed:**

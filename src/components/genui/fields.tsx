@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C, AI_JOURNAL.md#J-24
  * Human review: — — (pending)
  */
 "use client";
@@ -8,6 +8,7 @@
 import type { ReactNode } from "react";
 import { Check, CarFront, CircleQuestionMark, Droplets, DoorOpen, Flame, KeyRound, ParkingMeter, Siren, TreePine, X, type LucideIcon } from "lucide-react";
 import { INCIDENT_LABEL, kindsFor, type IncidentKind } from "../../core/types";
+import { t } from "../../i18n/en";
 import type { FieldId } from "../../genui/plan";
 import { cx, inputClass } from "../ui/primitives";
 import { FIELD_META } from "./fieldMeta";
@@ -80,7 +81,8 @@ export default function FieldControl({ field, variant, pictures = false, labelle
   if (!f) return null;
   const step = variant === "step";
   const meta = FIELD_META[field];
-  const err = f.errors[field];
+  // The incident date also shows the live policy-period error, before the claimant presses Next or Submit.
+  const err = f.errors[field] ?? (field === "when" ? f.policyDateError ?? undefined : undefined);
   const id = fieldDomId(field);
   const common = {
     id,
@@ -96,6 +98,14 @@ export default function FieldControl({ field, variant, pictures = false, labelle
       {control}
       {err && <p id={`${field}-err`} role="alert" className="font-medium">{err}</p>}
     </div>
+  );
+
+  // The plate or address comes from the policy and cannot be edited (D-38).
+  const fromPolicy = (value: string, policyNo: string) => (
+    <>
+      <input {...common} type="text" readOnly value={value} aria-describedby={[common["aria-describedby"], `${id}-policy`].filter(Boolean).join(" ")} className={cx(common.className, "bg-sand/40")} />
+      <p id={`${id}-policy`} className="text-sm text-muted">{t("policy.readonly").replace("{no}", policyNo)}</p>
+    </>
   );
 
   switch (field) {
@@ -123,8 +133,10 @@ export default function FieldControl({ field, variant, pictures = false, labelle
     case "where":
       return wrap(<input {...common} type="text" maxLength={200} autoComplete="off" value={f.values.where} onChange={(e) => f.set("where", e.target.value)} />);
     case "plate":
+      if (f.policy) return wrap(fromPolicy(f.values.plate, f.policy.policyNo));
       return wrap(<input {...common} type="text" maxLength={20} autoComplete="off" value={f.values.plate} onChange={(e) => f.set("plate", e.target.value.toUpperCase())} />);
     case "address":
+      if (f.policy) return wrap(fromPolicy(f.values.address, f.policy.policyNo));
       return wrap(<input {...common} type="text" maxLength={200} autoComplete="street-address" value={f.values.address} onChange={(e) => f.set("address", e.target.value)} />);
     case "estimate":
       return wrap(<input {...common} type="text" inputMode="decimal" maxLength={15} autoComplete="off" value={f.values.estimate} onChange={(e) => f.set("estimate", e.target.value)} />);

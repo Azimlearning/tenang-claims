@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-22
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-22, AI_JOURNAL.md#J-24
  * Human review: — — (pending)
  */
 import { z } from "zod";
@@ -8,7 +8,9 @@ import { policeReportDue, countdown } from "../core/deadlines";
 import { formatSen } from "../core/money";
 import { buildPins } from "../core/pins";
 import { availableMoves, type Actor, type Status } from "../core/status";
-import { INCIDENT_LABEL, type Claim, type HistoryRow } from "../core/types";
+import { checkStoredClaim } from "../core/policy";
+import { INCIDENT_LABEL, type Claim, type HistoryRow, type Policy } from "../core/types";
+import { TEXT } from "../i18n/en";
 import { numberGuard } from "../genui/plan";
 import { COVER_OR_PAYOUT } from "./draft";
 import { callJsonChain, jsonSchemaOf, untrustedBlock, UNTRUSTED_RULE, type ChainDeps } from "./providers";
@@ -22,7 +24,7 @@ export type Recommendation = "approve" | "request_info" | "reject" | "escalate";
 export type Confidence = "low" | "medium" | "high";
 
 export interface ChecklistItem {
-  key: "police" | "estimate" | "description" | "duplicate" | "injury" | "drivable" | "keywords" | "waiting";
+  key: "police" | "estimate" | "description" | "duplicate" | "injury" | "drivable" | "keywords" | "waiting" | "policy" | "cover" | "limit";
   label: string;
   ok: boolean;
   /** Informational rows (not a pass/fail test) are drawn neutrally and never block an approval. */
@@ -52,13 +54,31 @@ export interface ReviewResult {
 export interface ReviewDeps extends ChainDeps {
   /** The officer asking. Without it allowedMoves is empty. */
   actor?: Actor;
+  /** The policy the claim was filed under (D-38). Without it the checklist says "no policy linked". */
+  policy?: Policy | null;
 }
 
 // ---------------------------------------------------------------- 1. checklist (code, not AI)
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function buildChecklist(claim: Claim, now: Date): ChecklistItem[] {
+/**
+ * P6 (D-38): the policy items. A claim with no linked policy gets one neutral row. Otherwise the same pure check the claimant
+ * saw at submit time runs again: the period, the plan's list of incident types, and the sum insured. Code only, no AI.
+ */
+function policyItems(claim: Claim, policy: Policy | null | undefined): ChecklistItem[] {
+  if (!policy) return [{ key: "policy", label: TEXT["policy.check.policy"], ok: true, info: true, detail: TEXT["policy.check.noPolicy"] }];
+  const { errors, flags } = checkStoredClaim(policy, claim);
+  const typeFlag = flags.find((f) => f.code === "not_in_plan" || f.code === "needs_add_on");
+  const limitFlag = flags.find((f) => f.code === "over_sum_insured");
+  return [
+    { key: "policy", label: TEXT["policy.check.policy"], ok: errors.length === 0, detail: errors[0]?.message ?? `Policy ${policy.policyNo} was active on the incident date.` },
+    { key: "cover", label: TEXT["policy.check.cover"], ok: !typeFlag, detail: typeFlag?.text ?? TEXT["policy.check.ok"] },
+    { key: "limit", label: TEXT["policy.check.limit"], ok: !limitFlag, detail: limitFlag?.text ?? TEXT["policy.check.ok"] },
+  ];
+}
+
+export function buildChecklist(claim: Claim, now: Date, policy?: Policy | null): ChecklistItem[] {
   const due = policeReportDue(new Date(claim.incidentAt));
   const cd = countdown(due, now);
   const policeDetail = claim.policeReportFiled
@@ -112,6 +132,7 @@ export function buildChecklist(claim: Claim, now: Date): ChecklistItem[] {
       info: true,
       detail: waitingDays === 0 ? "Last change was today." : `Last change was ${waitingDays} day${waitingDays === 1 ? "" : "s"} ago.`,
     },
+    ...policyItems(claim, policy),
   ];
 }
 
@@ -158,7 +179,7 @@ export function mockReview(checklist: ChecklistItem[]): Core {
       confidence: "low",
     };
   }
-  const recommendation: Recommendation = has("injury") || has("duplicate") ? "escalate" : "request_info";
+  const recommendation: Recommendation = has("injury") || has("duplicate") || has("policy") || has("cover") || has("limit") ? "escalate" : "request_info";
   return {
     recommendation,
     reasons: bad.map((i) => i.detail).slice(0, 4),
@@ -202,7 +223,7 @@ export function buildReviewPrompt(claim: PromptClaim, checklist: ChecklistItem[]
 
 const DOWNGRADE_PREFIX = "Downgraded by Tenang's rules:";
 
-/** Code wins over the AI: an approval is never kept when someone is injured, it is a duplicate, or the police report is missing. */
+/** Code wins over the AI: an approval is never kept when someone is injured, it is a duplicate, the policy check raised a cover flag, or the police report is missing. */
 export function applySafetyCaps(core: Core, claim: Pick<Claim, "injured" | "duplicateOf" | "policeReportFiled">, checklist: ChecklistItem[]): { core: Core; notes: string[] } {
   const notes: string[] = [];
   let out = core;
@@ -210,6 +231,9 @@ export function applySafetyCaps(core: Core, claim: Pick<Claim, "injured" | "dupl
     if (claim.injured || claim.duplicateOf) {
       const why = claim.injured ? "someone was reported injured" : "this looks like a duplicate of another claim";
       notes.push(`${DOWNGRADE_PREFIX} ${why}, so this is not approved on the AI's say-so. Escalate it to a senior colleague.`);
+      out = { ...core, recommendation: "escalate", reasons: failing(checklist).map((i) => i.detail).slice(0, 4), questions: [], draftReason: "" };
+    } else if (checklist.some((i) => (i.key === "policy" || i.key === "cover" || i.key === "limit") && !i.ok && !i.info)) {
+      notes.push(`${DOWNGRADE_PREFIX} the policy check raised a flag (the incident date, the plan or the sum insured), so this is not approved on the AI's say-so. Escalate it to a senior colleague.`);
       out = { ...core, recommendation: "escalate", reasons: failing(checklist).map((i) => i.detail).slice(0, 4), questions: [], draftReason: "" };
     } else if (!claim.policeReportFiled) {
       notes.push(`${DOWNGRADE_PREFIX} no police report is on file, so ask the claimant for it before deciding.`);
@@ -257,8 +281,8 @@ function prefillFor(core: Core): string {
 
 /** Never throws. Checklist by code; recommendation by the model (or the offline mock); caps and guards by code. */
 export async function reviewClaim(claim: Claim, history: HistoryRow[], now: Date, deps: ReviewDeps = {}): Promise<ReviewResult> {
-  const { actor, ...chain } = deps;
-  const checklist = buildChecklist(claim, now);
+  const { actor, policy, ...chain } = deps;
+  const checklist = buildChecklist(claim, now, policy);
   const allowedMoves: Status[] = actor
     ? availableMoves({ status: claim.status, claimantId: claim.claimantId, assigneeId: claim.assigneeId }, actor).map((m) => m.to)
     : [];

@@ -210,6 +210,13 @@ Status: written 2026-12-15 before the event, amended the same day after the team
 - **Why:** User bug report 2026-12-15: photos never appeared on either side; the form only previewed them locally.
 - **Trade-offs / rejected:** Files on disk (more moving parts for a demo). SVG and GIF refused (SVG can carry script). Re-encoding in the browser also drops metadata such as GPS.
 
+
+### D-38 · Claims are checked against the claimant's own policy
+
+- **Decision:** Every claim is filed under one of the claimant's own (fictional) policies. A `policies` table holds plan, plate or address, period, sum insured, excess and add-ons; `claims.policy_id` links them (old claims are backfilled once by claimant + plate or address; no match stays "No policy linked"). `POST /api/claims` needs `policyId` (404 missing, 403 not the caller's), takes the line from the policy, copies the plate or address from it (client values are ignored; a `line` that disagrees is 400), and runs the pure `checkClaimAgainstPolicy`. **Errors (400, with the field):** date outside the policy period, date in the future, incident type of the other line. **Flags (claim goes through, "may not be covered, an officer decides"):** type not in the plan, flood without the add-on, estimate above the sum insured, plus an info note when the policy ends within 30 days. The same check runs live in the report form, on the tracker ("Your policy"), on the officer and manager view ("Policy check"), and in the AI review checklist, where code turns an "approve" into "escalate" when a cover flag exists. All wording is pinned in `src/i18n/en.ts`; the AI never states cover, limits, excess or payout.
+- **Why:** User request 2026-12-15: input validation should relate back to a person's own insurance, to the policy they actually hold.
+- **Trade-offs / rejected:** Refusing every uncovered type (cover is an officer's call, so it only warns). Trusting a plate typed by the claimant (the policy fixes it). Real policy wording or payout maths (out of scope; `legal.noPromise` still applies). Plans, table, limits and seed policies are ASSUMED (A-13).
+
 ---
 
 
@@ -236,6 +243,7 @@ These are illustrative demo rules, not insurer or actuarial rules. Mark them `//
 | A-10 | `docs/research.md` source is not in this folder; its statistics are unverified | At the event: copy `reports/Hackathon insurance problem insights.md`; verify any statistic before it goes on a slide (brief §11) |
 | A-11 | Priority bands: High ≥ 50 points, Medium 20–49, Low < 20 (injury alone is High); "stuck" means waiting over 3 days | Confirm with the team before the demo; change `BAND_THRESHOLDS` in `src/core/urgency.ts` |
 | A-12 | A claimant "super urgent" mark is worth 30 points (alone Medium, with any other reason High) | Confirm with the team; change `WEIGHTS.claimantUrgent` in `src/core/urgency.ts` |
+| A-13 | The plans, the coverage table, the limits and the seed policies are fictional demo data (`src/core/policy.ts`, `src/db/seed.ts`) | Confirm with the team before the demo; replace with the team's own rules or drop the flags (D-38) |
 
 ---
 

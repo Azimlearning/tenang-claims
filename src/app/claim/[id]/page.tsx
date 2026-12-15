@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C, AI_JOURNAL.md#J-14, AI_JOURNAL.md#J-17
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-C, AI_JOURNAL.md#J-14, AI_JOURNAL.md#J-17, AI_JOURNAL.md#J-24
  * Human review: — — (pending)
  */
 import Link from "next/link";
@@ -17,6 +17,7 @@ import { priorityActionFor } from "../../../genui/plan";
 import { trackSituation } from "../../api/_lib/situation";
 import ClaimantActions from "../../../components/claimant/ClaimantActions";
 import { fmtDateTime } from "../../../components/claimant/format";
+import PolicyCard from "../../../components/claimant/PolicyCard";
 import UrgencyCard from "../../../components/claimant/UrgencyCard";
 import PhotoGallery from "../../../components/claimant/PhotoGallery";
 import { UrgentButton } from "../../../components/claimant/SuperUrgent";
@@ -119,6 +120,8 @@ export default async function ClaimPage({ params, searchParams }: PageProps<"/cl
         canUpload={isOwner && !closed}
         remaining={PHOTO_LIMITS.maxPerClaim - photos.length}
       />
+
+      <PolicyCard policy={claim.policyId ? store.getPolicy(claim.policyId) : null} claim={claim} audience="claimant" />
 
       <Card className="space-y-3">
         <h2 className="text-lg font-semibold">Your report</h2>

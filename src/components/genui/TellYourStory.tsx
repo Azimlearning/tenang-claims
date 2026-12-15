@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-21
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-21, AI_JOURNAL.md#J-24
  * Human review: — — (pending)
  */
 "use client";
@@ -188,7 +188,9 @@ export default function TellYourStory() {
     if (!v.where.trim() && r.where) { set("where", r.where); add("where", r.where); }
     else if (!v.where.trim()) todo.push(FIELD_NAME.where);
 
-    if (!v.plate.trim() && r.plate) { set("plate", r.plate.toUpperCase()); add("plate", r.plate.toUpperCase()); }
+    // With a policy the plate is fixed by it (D-38): the story never overwrites it and never asks for it.
+    if (form?.policy) { /* plate comes from the policy */ }
+    else if (!v.plate.trim() && r.plate) { set("plate", r.plate.toUpperCase()); add("plate", r.plate.toUpperCase()); }
     else if (!v.plate.trim()) todo.push(FIELD_NAME.plate);
 
     for (const [f, src] of [["injured", r.injured], ["drivable", r.drivable], ["police", r.police]] as const) {

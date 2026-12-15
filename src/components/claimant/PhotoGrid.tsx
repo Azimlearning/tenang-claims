@@ -46,9 +46,14 @@ export default function PhotoGrid({
   const tries = useRef(0);
 
   // A new server render (after an upload) brings new photos and notes: take them and start the 30 s window again.
-  useEffect(() => {
+  // Adjusted during render (React's "reset state when a prop changes" pattern), not in an effect.
+  const [seen, setSeen] = useState({ ids, initialNotes });
+  if (seen.ids !== ids || seen.initialNotes !== initialNotes) {
+    setSeen({ ids, initialNotes });
     setNotes(initialNotes);
     setGaveUp(false);
+  }
+  useEffect(() => {
     tries.current = 0;
   }, [ids, initialNotes]);
 

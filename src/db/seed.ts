@@ -4,9 +4,10 @@
  * Human review: — — (pending: all names, plates and places are fictional)
  */
 import type { Store } from "./store";
-import type { IncidentKind, Line, User } from "../core/types";
+import type { IncidentKind, Line, Policy, User } from "../core/types";
 import type { Status } from "../core/status";
 import { HOUR_MS } from "../core/clock";
+import { malaysiaDay } from "../core/policy";
 
 // 14 fictional claims (12 car, 2 home) across all statuses, 2 claimants, 2 officers, 1 manager (docs/BRIEF.md §5).
 // History is created through changeStatus(), so even seed data obeys the transition table.
@@ -141,8 +142,34 @@ const SPECS: Spec[] = [
   },
 ];
 
+const DAY_MS = 24 * HOUR_MS;
+
+/**
+ * Fictional policies (P6, D-38; ASSUMED A-13): plates and addresses match the seed claims above. Periods are relative to `now`,
+ * so the demo stays "active" whenever it is run. Aina also has one ended policy, which is shown but cannot be chosen.
+ */
+function seedPolicySpecs(now: Date): Policy[] {
+  const day = (offsetDays: number) => malaysiaDay(new Date(now.getTime() + offsetDays * DAY_MS));
+  const base = { startsAt: day(-180), endsAt: day(185) };
+  return [
+    { ...base, id: "pol-ahmad-car", holderId: "ahmad", policyNo: "DEMO-MTR-20021", line: "vehicle", plan: "comprehensive", plate: "BKD 2002", address: "", sumInsuredSen: 8_000_000, excessSen: 40_000, addOns: [] },
+    { ...base, id: "pol-ahmad-home", holderId: "ahmad", policyNo: "DEMO-HME-45071", line: "property", plan: "houseowner", plate: "", address: "Lot 45, Jalan Sri Muda 7, Taman Sri Muda, Shah Alam", sumInsuredSen: 45_000_000, excessSen: 100_000, addOns: ["flood"] },
+    { ...base, id: "pol-aina-car", holderId: "aina", policyNo: "DEMO-MTR-10011", line: "vehicle", plan: "third_party_fire_theft", plate: "WXA 1001", address: "", sumInsuredSen: 3_500_000, excessSen: 25_000, addOns: [] },
+    { ...base, id: "pol-aina-home", holderId: "aina", policyNo: "DEMO-HME-12034", line: "property", plan: "householder", plate: "", address: "No. 12, Jalan Setia 3/4, Setia Alam", sumInsuredSen: 6_000_000, excessSen: 30_000, addOns: [] },
+    { id: "pol-aina-old", holderId: "aina", policyNo: "DEMO-HME-08082", line: "property", plan: "householder", plate: "", address: "Unit 8-3, Jalan PJS 8/2, Bandar Sunway", startsAt: day(-395), endsAt: day(-30), sumInsuredSen: 5_000_000, excessSen: 30_000, addOns: [] },
+  ];
+}
+
+/** Insert the demo policies for holders that exist. Called by seed() and, once, for databases made before policies. */
+export function seedPolicies(store: Store, now: Date): void {
+  store.tx(() => {
+    for (const p of seedPolicySpecs(now)) if (store.getUser(p.holderId)) store.insertPolicy(p);
+  });
+}
+
 export function seed(store: Store, now: Date): void {
   store.tx(() => SEED_USERS.forEach((u) => store.insertUser(u)));
+  seedPolicies(store, now);
   const users = new Map(SEED_USERS.map((u) => [u.id, u]));
   SPECS.forEach((s, i) => {
     const incident = new Date(now.getTime() - s.incidentHoursAgo * HOUR_MS);
@@ -163,4 +190,5 @@ export function seed(store: Store, now: Date): void {
       if (!r.ok) throw new Error(`Seed move refused for ${claim.id}: ${r.message}`);
     }
   });
+  store.backfillPolicyLinks(); // same path as an existing database: claimant + plate or address
 }

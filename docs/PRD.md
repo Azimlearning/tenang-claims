@@ -224,6 +224,7 @@ Canonical one-line list. Load-bearing entries are expanded as ADRs in [DECISIONS
 | D-35 | "Tell your story": speech or text to form fields; code checks plates, amounts, times; keyword net raise-only | User request 2026-12-15 |
 | D-36 | Ready-made profiles, quiz redesign, code-derived situations, code-chosen priority action, safe free-form AI cards; "Why this layout?" removed for claimants | User request 2026-12-15 |
 | D-37 | Claim photos: shrunk in the browser, uploaded after create, stored in SQLite; owner uploads, owner/officer/manager view; type by magic bytes | User bug report 2026-12-15 |
+| D-38 | Claims are filed under the claimant's own policy: policy chooser, line and plate/address from the policy, period and cover checks (errors refuse, flags warn), policy cards for claimant and officer, AI review cap | User request 2026-12-15 |
 
 ---
 
@@ -245,6 +246,7 @@ Unresolved. Anything marked `ASSUMED:` is a working assumption, not a confirmed 
 | A-10 | `ASSUMED:` `docs/research.md` source (`reports/Hackathon insurance problem insights.md`) is not in this folder — copy at event; its statistics are unverified |
 | A-11 | `ASSUMED:` Priority band thresholds (High ≥ 50, Medium 20–49, Low < 20) and the 3-day "stuck" threshold |
 | A-12 | `ASSUMED:` A claimant "super urgent" mark is worth 30 points |
+| A-13 | `ASSUMED:` The plans, coverage table, limits and seed policies are fictional demo data |
 
 Also open: data-model fields marked `ASSUMED:` in §3.2 (settle in P1). The second officer is seeded as Officer Daniel.
 

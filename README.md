@@ -42,6 +42,7 @@ Personas come from stated needs, never inferred age (D-10).
 | AI-drafted message the officer edits, then sends (template draft if AI is down) | Bonus, ported (C3) | P2 |
 | Keyword safety net: can only raise urgency; safe offline fallback | Bonus, ported (C3) | P2 |
 | Duplicate flag (same policy + date) and stats | Bonus, ported (C3) | P2 |
+| Policies (D-38): every claim is filed under the claimant's own fictional policy; the policy fixes the plate or address and the dates, errors refuse impossible input, flags warn that an officer decides cover | Bonus, user request | P6 |
 
 Cut order if behind: CallMeCard → RouteExplainer → PhotoChecklist → Notifications → Dashboard → Live mode (keep replay) → side-by-side page. Never cut: state machine, history, both views, pins + guard, tests, README + journal.
 
