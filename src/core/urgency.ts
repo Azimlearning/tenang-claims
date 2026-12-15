@@ -55,7 +55,7 @@ export function urgencyScore(c: UrgencyInput, now: Date): Urgency {
   return { score: reasons.reduce((s, r) => s + r.points, 0), reasons };
 }
 
-// Priority band shown to claimant, officer and manager alike (D-23). One source of truth.
+// Priority band shown to claimant, officer and manager alike (D-25). One source of truth.
 // ASSUMED (A-11): thresholds are illustrative. Injury alone (50) is always High.
 export type UrgencyBand = "high" | "medium" | "low";
 export const BAND_THRESHOLDS = { high: 50, medium: 20 } as const;

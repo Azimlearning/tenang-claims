@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-12
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-13
  * Human review: — — (pending)
  */
 import type { UrgencyBand } from "../../core/urgency";

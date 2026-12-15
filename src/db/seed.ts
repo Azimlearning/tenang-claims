@@ -17,7 +17,7 @@ export const SEED_USERS: User[] = [
   { id: "u-meiling", name: "Officer Mei Ling", role: "officer", needs: { bigText: false, oneStep: false, pictures: false, hurry: false } },
   // ASSUMED: the brief asks for 2 officers but names one; this second name is fictional and chosen at scaffold time.
   { id: "u-daniel", name: "Officer Daniel", role: "officer", needs: { bigText: false, oneStep: false, pictures: false, hurry: false } },
-  // ASSUMED: a fictional manager for the team view (D-24). Reads every claim and reassigns; never decides one.
+  // ASSUMED: a fictional manager for the team view (D-26). Reads every claim and reassigns; never decides one.
   { id: "u-farah", name: "Manager Farah", role: "manager", needs: { bigText: false, oneStep: false, pictures: false, hurry: false } },
 ];
 

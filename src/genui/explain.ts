@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-13
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-14
  * Human review: — — (pending)
  */
 import { CATALOG_IDS, SLOT_SCHEMAS, numberGuard, personaKey, type CatalogId, type FieldId, type Mood, type PersonaKey, type RenderBlock, type RenderPlan, type ScreenPins } from "./plan";

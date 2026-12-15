@@ -186,6 +186,7 @@ describe("reassign (manager only)", () => {
     expect(r.claim.assigneeId).toBe("u-daniel");
     expect(r.claim.status).toBe("in_review");
     expect(r.claim.updatedAt).not.toBe(LATER.toISOString());
+    expect(store.verifyChain("TN-1005").ok).toBe(true);
     const all = store.getHistory("TN-1005", true);
     expect(all).toHaveLength(before + 1);
     expect(all.at(-1)).toMatchObject({ kind: "reassign", actorId: "u-farah", fromStatus: "in_review", toStatus: "in_review" });

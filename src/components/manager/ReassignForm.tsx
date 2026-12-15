@@ -1,7 +1,7 @@
 "use client";
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-11
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-12
  * Human review: — — (pending)
  */
 import { useId, useState } from "react";

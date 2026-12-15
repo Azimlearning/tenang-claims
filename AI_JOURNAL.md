@@ -83,21 +83,28 @@ Decision: OVERRODE (team): AI-USAGE header hook declined. Secret hook kept (D-18
 Why (in our words): —
 Commit: —
 
-## J-11 · — · P1
-Asked: add a manager role: team dashboard, reassign claims, escalation list; no approve/reject *(paraphrase)*
-AI gave: `manager` role, `/manager` page, `store.reassign` with reason, `POST /api/manager/reassign`, seed user Manager Farah (D-24)
-Decision: —
+## J-11 · — · P4
+Asked: add a password sign-in page and a cryptographic hash on every transaction and every login
+AI gave: scrypt password hashes from node:crypto (no new dependency); a per-claim HMAC chain on history rows and one global HMAC chain on login attempts; a sign-in form replacing the picker; a chain verdict in the claim API
+Decision: team agreed both features on 2026-12-15, to be committed on main. Picker removed (D-23). Hash key stored in the database unless HISTORY_HMAC_KEY is set; limitation recorded (D-24)
 Why (in our words): —
 Commit: —
 
 ## J-12 · — · P1
-Asked: light theme toggle (default light); show urgency to the claimant too, including the AI's suggestion *(paraphrase)*
-AI gave: cookie-based theme toggle (D-25); `UrgencyCard` and `UrgencyPreview` using one shared priority band (D-23)
+Asked: add a manager role: team dashboard, reassign claims, escalation list; no approve/reject *(paraphrase)*
+AI gave: `manager` role, `/manager` page, `store.reassign` with reason, `POST /api/manager/reassign`, seed user Manager Farah (D-26)
 Decision: —
 Why (in our words): —
 Commit: —
 
 ## J-13 · — · P1
+Asked: light theme toggle (default light); show urgency to the claimant too, including the AI's suggestion *(paraphrase)*
+AI gave: cookie-based theme toggle (D-27); `UrgencyCard` and `UrgencyPreview` using one shared priority band (D-25)
+Decision: —
+Why (in our words): —
+Commit: —
+
+## J-14 · — · P1
 Asked: make the generative UI more expressive, the demo's wow factor *(paraphrase)*
 AI gave: groundwork only so far: `src/genui/explain.ts`, lock badges on pinned values, card density per stated need
 Decision: —

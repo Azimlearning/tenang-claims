@@ -20,7 +20,7 @@ export const STATUS_LABEL: Record<Status, string> = {
 
 export const TERMINAL: readonly Status[] = ["approved", "rejected"];
 
-// A manager oversees officers: reads every claim and reassigns, but never decides one (D-24, ASSUMED).
+// A manager oversees officers: reads every claim and reassigns, but never decides one (D-26, ASSUMED).
 export type Role = "claimant" | "officer" | "manager";
 
 /** Who may make a move: any officer, the claim's assignee, or the claimant who owns the claim. */

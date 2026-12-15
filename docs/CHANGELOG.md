@@ -13,6 +13,36 @@ Entry format:
 ```
 
 ---
+### 2026-12-15 — P4 built: password sign-in and tamper-evident hash chain
+
+- **Changed:**
+  - New: `src/auth/password.ts` (+ test), `src/core/chain.ts` (+ test), `src/db/chain.test.ts`, `src/app/api/auth/login/route.ts`, `src/components/claimant/LoginForm.tsx`.
+  - Changed: `src/db/store.ts` (migration columns, `auth_events` table, `appendHistory` used by every history write, `verifyChain`, `verifyAuthChain`, `recordAuthEvent`, `ensurePasswords`), `src/app/api/session/route.ts` (POST removed, DELETE kept), `src/app/api/claims/[id]/route.ts` (returns `chain`), `src/app/page.tsx` (sign-in form, demo account list), `e2e/happy-path.spec.ts` (signs in through the login route).
+  - Removed: `src/components/claimant/SignInPicker.tsx`.
+  - Docs: plan and execution doc (P4), ADR D-23 and D-24, PRD §7, SECURITY.md T17–T20, README, TASKS.md, AI_JOURNAL J-11.
+- **Decided:** D-23 password sign-in; D-24 HMAC hash chain. Team agreed on 2026-12-15.
+- **Deviations:** sign-out stays `DELETE /api/session` (the plan said `/api/auth/logout`; not needed). The claim API change was added to the plan's scope. The UI does not yet show the chain verdict; only the API returns it.
+- **Verified:**
+  - `npm run typecheck`: no errors (after `npx next typegen`).
+  - `npm run lint`: exit 0.
+  - `npm run test`: 23 files, 260 tests passed.
+  - `npm run build`: FAILED in this sandbox with "Failed to fetch Geist from Google Fonts" (no internet to fonts.googleapis.com). Not a code error; run it on a machine with internet before hand-in.
+  - Live, `next dev` on :3000 with `HISTORY_HMAC_KEY` set and a temp DB: `u-ahmad`/`demo1234` → 200 + HttpOnly cookie; wrong password and unknown user → 401 "Wrong username or password."; `POST /api/session` → 405; TN-1011 chain `ok: true` (5 rows); after a hand edit to row 24 → `ok: false`, `brokenAtId: 24`; `auth_events` shows the 4 attempts.
+- **Known issues / next steps:**
+  - Build needs internet (fonts) on the machine that runs it.
+  - Chain key is in the database unless `HISTORY_HMAC_KEY` is set (D-24 limitation, T19).
+  - No login rate limit (T20).
+  - The officer/claimant UI does not yet show the chain status; add a small badge next.
+  - Teammates' "Why (in our words)" lines in J-11 and D-23/D-24 are still blank.
+
+### 2026-12-15 — P4 planned: password sign-in and tamper-evident hash chain
+
+- **Changed:** `docs/plans/2026-12-15-p4-login-and-hash-chain.md`, `docs/execution/2026-12-15-p4-login-and-hash-chain.md`, `docs/DECISIONS.md` (D-23, D-24), `docs/PRD.md` §7 (D-23, D-24), this entry.
+- **Decided:** D-23 password sign-in replaces the picker; D-24 HMAC hash chain on history and login events. Both agreed by the team on 2026-12-15 ("both, commit on main").
+- **Deviations:** D-11 is superseded only for sign-in; authorisation guards stay.
+- **Verified:** docs only so far; no code run yet. Code, tests and checks are recorded in the next entry.
+- **Known issues / next steps:** build steps 2–9 in the execution doc. Key-location limitation (D-24) stays open.
+
 
 ### 2026-12-15 — Manager role, theme toggle, claimant priority, GenUI groundwork
 
@@ -21,9 +51,10 @@ Entry format:
   - Theme: `src/app/globals.css` (class-based dark), `src/app/layout.tsx`, `src/components/header/{HeaderControls,ThemeToggleServer,theme}`.
   - Priority: `src/core/urgency.ts` (`urgencyBand`, `claimUrgency`), `src/components/claimant/{UrgencyCard,UrgencyPreview,bandTone}`, inserted in `src/app/claim/[id]/page.tsx` and `src/components/genui/reportForm.tsx`.
   - GenUI groundwork (the lane stopped early on a login error): `src/genui/explain.ts` (plain-English "why this layout", pinned-fact list, read-only audit of what a candidate plan tried), `src/genui/source.ts` (`PlanView` with source label and audit), `src/components/genui/{PinLock,context,DeadlineClock}` (density per stated need, lock badge on pinned values).
-- **Decided:** D-23 (one priority band), D-24 (manager role), D-25 (theme toggle). A-11 (band thresholds). Reassigning keeps `updatedAt`, so the waiting clock is not reset.
+- **Decided:** D-25 (one priority band), D-26 (manager role), D-27 (theme toggle). A-11 (band thresholds). Reassigning keeps `updatedAt`, so the waiting clock is not reset.
 - **Deviations:** The GenUI "Adapt this screen" panel, "Why this layout?" drawer and compare slide are not built yet.
-- **Verified:** `npx tsc --noEmit`: 0 errors. `npx vitest run`: 20 files, 257 of 257 passed. Two tests were updated to match the changes (reassign keeps `updatedAt`; the injection test mocks `livePlanWithSource`). Pages were not rendered in a browser.
+- **Merged with P4** (password sign-in D-23, hash chain D-24): our decisions renumbered to D-25/D-26/D-27 and J-12/J-13/J-14. The sign-in picker stays removed; the login form now sends a manager to `/manager`. Reassign history rows go through the hash chain (their kind is hashed too), so `verifyChain` holds.
+- **Verified:** After the merge: `npx tsc --noEmit`: 0 errors; `npx vitest run`: 23 files, 275 of 275 passed, plus a new check that `verifyChain` holds after a reassign. Before the merge: 20 files, 257 of 257. Two tests were updated to match the changes (reassign keeps `updatedAt`; the injection test mocks `livePlanWithSource`). Pages were not rendered in a browser.
 - **Known issues / next steps:** Finish the GenUI panels. A manager cannot reach the clock panel or `/api/stats`. The officer queue still duplicates `claimUrgency` inline.
 
 ---

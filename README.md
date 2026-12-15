@@ -70,7 +70,7 @@ Seed data loads on the first run: 12 fictional claims (TN-1001 to TN-1012), 2 cl
 
 ## Demo accounts (fictional)
 
-Sign-in is a demo picker: choose a seeded user, no password (D-11).
+Sign in at the landing page with a username (the id below) and password `demo1234` (D-23). Set `DEMO_PASSWORD` in `.env.local` to change it. Every sign-in attempt and every history change is hash-chained (D-24).
 
 | Account (user id) | Role | Stated needs |
 |---|---|---|
@@ -103,7 +103,8 @@ None required for preset mode. Optional keys and settings are listed in [`docs/g
 - Deadline rules are **ASSUMED / illustrative**, not legal advice: police report 24 h (A-01), knock-for-knock notice 7 working days (A-02), info reply 7 days (A-03).
 - Working days skip weekends only. **Public holidays are ignored.**
 - Urgency weights are illustrative, not actuarial (A-04).
-- **Demo auth only**: pick a seeded user, signed cookie. Not production auth.
+- **Demo auth only**: shared demo password, signed cookie, no sign-up, no password reset, no MFA, no rate limit on login attempts. Not production auth (D-23).
+- **Hash chain key**: the history HMAC key is in the database unless `HISTORY_HMAC_KEY` is set outside it. Someone with full database access can rewrite a chain (D-24).
 - **Local run only.** No hosting. CI builds and tests, never deploys (D-13).
 - Free models rotate. The Nemotron id was listed on 2026-12-15 and must be rechecked on event day (A-07). Preset mode does not depend on it.
 - Storage is `node:sqlite`, or an atomic JSON file if the route-handler check fails (D-02, A-06).

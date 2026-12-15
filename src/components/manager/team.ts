@@ -1,6 +1,6 @@
 /**
  * AI-USAGE: generated
- * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-11
+ * Tool: Claude Code  Prompt ref: AI_JOURNAL.md#J-12
  * Human review: — — (pending: 3-day waiting threshold is ASSUMED, same as the officer dashboard)
  */
 import { DAY_MS } from "../../core/clock";
