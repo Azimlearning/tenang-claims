@@ -396,9 +396,9 @@ export function getStore(): Store {
   // If the kept object is not an instance of the current class, open a fresh one.
   if (g.__tenangStore && !(g.__tenangStore instanceof Store)) g.__tenangStore = undefined;
   if (!g.__tenangStore) {
-    // ASSUMED (A-05): default DB path. v2 because the manager role changed the users CHECK constraint
+    // ASSUMED (A-05): default DB path. v3 since user ids became plain names (ahmad, aina…); v2 because the manager role changed the users CHECK constraint
     // and added history.kind; older files keep the old schema (no migration, the demo seeds fresh).
-    const s = new Store(process.env.TENANG_DB_PATH || "./data/tenang-v2.db");
+    const s = new Store(process.env.TENANG_DB_PATH || "./data/tenang-v3.db");
     if (s.isEmpty()) seed(s, new Date());
     // D-23: demo password for accounts that have none yet (set DEMO_PASSWORD to change it).
     s.ensurePasswords(process.env.DEMO_PASSWORD || "demo1234");

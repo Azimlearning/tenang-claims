@@ -139,7 +139,7 @@ Status: written 2026-12-15 before the event, amended the same day after the team
 
 ### D-26 · Manager role: oversee and reassign, never decide
 
-- **Decision:** A third role, `manager` (seed user Manager Farah, fictional). `/manager` shows team workload per officer, counts by priority band, and an escalation list (high priority and unassigned, waiting over 3 days, or a deadline overdue). A manager can read every claim and reassign it to another officer with a required reason (`store.reassign`, one transaction, internal history row). `checkTransition` refuses every status move by a manager (403). Reassigning does not touch `updatedAt`, so the waiting clock keeps running. The default DB file moved to `./data/tenang-v2.db` because the old file's role CHECK has no `manager`.
+- **Decision:** A third role, `manager` (seed user Manager Farah, fictional). `/manager` shows team workload per officer, counts by priority band, and an escalation list (high priority and unassigned, waiting over 3 days, or a deadline overdue). A manager can read every claim and reassign it to another officer with a required reason (`store.reassign`, one transaction, internal history row). `checkTransition` refuses every status move by a manager (403). Reassigning does not touch `updatedAt`, so the waiting clock keeps running. The default DB file moved to `./data/tenang-v2.db` because the old file's role CHECK has no `manager`, then to `./data/tenang-v3.db` when user ids became plain names.
 - **Why:** User request 2026-12-15. Only the assigned officer decides a claim; the manager oversees.
 - **Trade-offs / rejected:** Manager can approve/reject (rejected by the user). The manager cannot use the demo clock panel or `/api/stats` yet.
 
