@@ -9,7 +9,7 @@ A motor and home claims tracker where the claimant's screen adapts to what they 
 
 <p>
   <img src="https://img.shields.io/badge/Hackathon-Problem_A%3A_Claims_Express-0f766e?style=for-the-badge" alt="Hackathon: Problem A, Claims Express">
-  <img src="https://img.shields.io/badge/Tests-374_passing-2ea44f?style=for-the-badge" alt="Tests 374 passing">
+  <img src="https://img.shields.io/badge/Tests-383_passing-2ea44f?style=for-the-badge" alt="Tests 383 passing">
   <img src="https://img.shields.io/badge/Data-fictional_only-6f42c1?style=for-the-badge" alt="Data: fictional only">
 </p>
 
@@ -96,7 +96,7 @@ flowchart LR
 
 | What | Result or where |
 |---|---|
-| Unit tests | 374 passing across 34 files (`npm run test`, run after the latest change) |
+| Unit tests | 383 passing across 35 files (`npm run test`, run after the latest change) |
 | Type check and lint | `npm run typecheck` and `npm run lint` clean at the same point |
 | Live AI timing | Layout, story extraction and status notes answered in a few seconds on the free model; the figures and dates are in [`docs/CHANGELOG.md`](docs/CHANGELOG.md) |
 | Browser journeys | One Playwright journey runs the whole claim lifecycle over the API and checks the tracker page. See Tests for the browser setup note |
