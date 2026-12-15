@@ -10,10 +10,10 @@ import { seed, SEED_USERS } from "./seed";
 import { Store } from "./store";
 
 const NOW = new Date("2026-12-15T04:00:00Z");
-const MEI = { id: "u-meiling", role: "officer" as const };
-const DANIEL = { id: "u-daniel", role: "officer" as const };
-const AINA = { id: "u-aina", role: "claimant" as const };
-const FARAH = { id: "u-farah", role: "manager" as const };
+const MEI = { id: "meiling", role: "officer" as const };
+const DANIEL = { id: "daniel", role: "officer" as const };
+const AINA = { id: "aina", role: "claimant" as const };
+const FARAH = { id: "farah", role: "manager" as const };
 
 let store: Store;
 beforeEach(() => {
@@ -48,9 +48,9 @@ describe("changeStatus", () => {
     const before = historyCount("TN-1001");
     const r = store.changeStatus("TN-1001", "in_review", MEI, null, NOW);
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.claim).toMatchObject({ status: "in_review", assigneeId: "u-meiling", updatedAt: NOW.toISOString() });
+    if (r.ok) expect(r.claim).toMatchObject({ status: "in_review", assigneeId: "meiling", updatedAt: NOW.toISOString() });
     expect(historyCount("TN-1001")).toBe(before + 1);
-    expect(store.getHistory("TN-1001").at(-1)).toMatchObject({ actorId: "u-meiling", fromStatus: "submitted", toStatus: "in_review", at: NOW.toISOString() });
+    expect(store.getHistory("TN-1001").at(-1)).toMatchObject({ actorId: "meiling", fromStatus: "submitted", toStatus: "in_review", at: NOW.toISOString() });
   });
 
   it("illegal jump (Submitted → Approved) is 409 and adds NO history row", () => {
@@ -98,7 +98,7 @@ describe("changeStatus", () => {
     store.changeStatus("TN-1001", "in_review", MEI, null, NOW);
     store.changeStatus("TN-1001", "info_requested", MEI, "Which workshop?", NOW);
     const r = store.changeStatus("TN-1001", "in_review", AINA, "Subang Jaya", NOW);
-    expect(r.ok && r.claim.assigneeId).toBe("u-meiling");
+    expect(r.ok && r.claim.assigneeId).toBe("meiling");
     expect(store.changeStatus("TN-1001", "approved", MEI, "Fine.", NOW).ok).toBe(true);
     expect(store.getHistory("TN-1001").map((h) => h.toStatus)).toEqual(["submitted", "in_review", "info_requested", "in_review", "approved"]);
   });
@@ -109,7 +109,7 @@ describe("createClaim", () => {
     what: "collision" as const, incidentAt: "2026-12-14T10:00:00.000Z", location: "Jalan Test", description: "Minor bump.",
     plate: "ZZZ 9001", injured: false, drivable: true, policeReportFiled: false, estimatedSen: null, ...over,
   });
-  const aina = SEED_USERS.find((u) => u.id === "u-aina")!;
+  const aina = SEED_USERS.find((u) => u.id === "aina")!;
   let fresh: Store;
   beforeEach(() => {
     fresh = new Store(":memory:");
@@ -120,7 +120,7 @@ describe("createClaim", () => {
     const a = fresh.createClaim(input(), aina, NOW);
     const b = fresh.createClaim(input({ plate: "ZZZ 9002" }), aina, NOW);
     expect([a.id, b.id]).toEqual(["TN-1001", "TN-1002"]);
-    expect(a).toMatchObject({ status: "submitted", assigneeId: null, claimantId: "u-aina", updatedAt: NOW.toISOString() });
+    expect(a).toMatchObject({ status: "submitted", assigneeId: null, claimantId: "aina", updatedAt: NOW.toISOString() });
     expect(fresh.getHistory(a.id)).toHaveLength(1);
   });
 
@@ -153,8 +153,8 @@ describe("createClaim", () => {
 
 describe("small repository helpers", () => {
   it("needs, police report, AI hint and clock offset round-trip", () => {
-    store.setNeeds("u-aina", { bigText: true, oneStep: false, pictures: false, hurry: false });
-    expect(store.getUser("u-aina")!.needs.bigText).toBe(true);
+    store.setNeeds("aina", { bigText: true, oneStep: false, pictures: false, hurry: false });
+    expect(store.getUser("aina")!.needs.bigText).toBe(true);
     store.setPoliceReportFiled("TN-1001", true);
     expect(store.getClaim("TN-1001")!.policeReportFiled).toBe(true);
     const hint = { suggestedPriority: "high" as const, summary: "s", missingInfo: [], confidence: 0.5, source: "mock" as const, needsReview: true };
@@ -165,8 +165,8 @@ describe("small repository helpers", () => {
     expect(store.clock().now().getTime() - Date.now()).toBeGreaterThan(3 * HOUR_MS - 5000);
   });
   it("listClaimsFor returns only that claimant's claims", () => {
-    expect(store.listClaimsFor("u-ahmad").every((c) => c.claimantId === "u-ahmad")).toBe(true);
-    expect(store.listClaimsFor("u-ahmad").length + store.listClaimsFor("u-aina").length).toBe(12);
+    expect(store.listClaimsFor("ahmad").every((c) => c.claimantId === "ahmad")).toBe(true);
+    expect(store.listClaimsFor("ahmad").length + store.listClaimsFor("aina").length).toBe(12);
   });
 });
 
@@ -180,36 +180,36 @@ describe("reassign (manager only)", () => {
   // TN-1005 is In Review, handled by Mei Ling. TN-1001 is Submitted and unassigned. TN-1007 is Approved.
   it("moves the claim, keeps updatedAt (waiting clock), and writes ONE internal history row in one transaction", () => {
     const before = historyCount("TN-1005");
-    const r = store.reassign("TN-1005", "u-daniel", "Mei Ling is out this week", FARAH);
+    const r = store.reassign("TN-1005", "daniel", "Mei Ling is out this week", FARAH);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.claim.assigneeId).toBe("u-daniel");
+    expect(r.claim.assigneeId).toBe("daniel");
     expect(r.claim.status).toBe("in_review");
     expect(r.claim.updatedAt).not.toBe(LATER.toISOString());
     expect(store.verifyChain("TN-1005").ok).toBe(true);
     const all = store.getHistory("TN-1005", true);
     expect(all).toHaveLength(before + 1);
-    expect(all.at(-1)).toMatchObject({ kind: "reassign", actorId: "u-farah", fromStatus: "in_review", toStatus: "in_review" });
+    expect(all.at(-1)).toMatchObject({ kind: "reassign", actorId: "farah", fromStatus: "in_review", toStatus: "in_review" });
     expect(all.at(-1)!.reason).toBe("Reassigned from Officer Mei Ling to Officer Daniel. Reason: Mei Ling is out this week");
     // Claimant-facing history never includes it.
     expect(store.getHistory("TN-1005")).toHaveLength(before);
   });
   it("can assign an unassigned open claim", () => {
-    const r = store.reassign("TN-1001", "u-meiling", "High urgency, nobody has it", FARAH);
+    const r = store.reassign("TN-1001", "meiling", "High urgency, nobody has it", FARAH);
     expect(r).toMatchObject({ ok: true });
     expect(store.getHistory("TN-1001", true).at(-1)!.reason).toBe("Assigned to Officer Mei Ling. Reason: High urgency, nobody has it");
   });
   it("refuses with the right code and leaves no trace", () => {
     const n = store.getHistory("TN-1005", true).length;
-    expect(store.reassign("TN-1005", "u-daniel", "x", MEI)).toMatchObject({ ok: false, code: 403 });
-    expect(store.reassign("TN-1005", "u-daniel", "   ", FARAH)).toMatchObject({ ok: false, code: 400 });
-    expect(store.reassign("TN-1005", "u-aina", "x", FARAH)).toMatchObject({ ok: false, code: 400 });
+    expect(store.reassign("TN-1005", "daniel", "x", MEI)).toMatchObject({ ok: false, code: 403 });
+    expect(store.reassign("TN-1005", "daniel", "   ", FARAH)).toMatchObject({ ok: false, code: 400 });
+    expect(store.reassign("TN-1005", "aina", "x", FARAH)).toMatchObject({ ok: false, code: 400 });
     expect(store.reassign("TN-1005", "u-nobody", "x", FARAH)).toMatchObject({ ok: false, code: 400 });
-    expect(store.reassign("TN-1005", "u-meiling", "x", FARAH)).toMatchObject({ ok: false, code: 400 });
-    expect(store.reassign("TN-1007", "u-daniel", "x", FARAH)).toMatchObject({ ok: false, code: 409 });
-    expect(store.reassign("TN-9999", "u-daniel", "x", FARAH)).toMatchObject({ ok: false, code: 404 });
+    expect(store.reassign("TN-1005", "meiling", "x", FARAH)).toMatchObject({ ok: false, code: 400 });
+    expect(store.reassign("TN-1007", "daniel", "x", FARAH)).toMatchObject({ ok: false, code: 409 });
+    expect(store.reassign("TN-9999", "daniel", "x", FARAH)).toMatchObject({ ok: false, code: 404 });
     expect(store.getHistory("TN-1005", true)).toHaveLength(n);
-    expect(store.getClaim("TN-1005")!.assigneeId).toBe("u-meiling");
+    expect(store.getClaim("TN-1005")!.assigneeId).toBe("meiling");
   });
   it("a manager cannot move a claim's status", () => {
     expect(store.changeStatus("TN-1001", "in_review", FARAH, null, NOW)).toMatchObject({ ok: false, code: 403 });

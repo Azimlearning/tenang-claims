@@ -74,10 +74,10 @@ Sign in at the landing page with a username (the id below) and password `demo123
 
 | Account (user id) | Role | Stated needs |
 |---|---|---|
-| Pakcik Ahmad (`u-ahmad`), 68, Shah Alam | Claimant | Big text, one step at a time, show me pictures |
-| Aina (`u-aina`), 24, Petaling Jaya | Claimant | "I'm in a hurry" |
-| Officer Mei Ling (`u-meiling`) | Claims officer | — (officer view is not adaptive) |
-| Officer Daniel (`u-daniel`) | Claims officer | — (officer view is not adaptive) |
+| Pakcik Ahmad (`ahmad`), 68, Shah Alam | Claimant | Big text, one step at a time, show me pictures |
+| Aina (`aina`), 24, Petaling Jaya | Claimant | "I'm in a hurry" |
+| Officer Mei Ling (`meiling`) | Claims officer | — (officer view is not adaptive) |
+| Officer Daniel (`daniel`) | Claims officer | — (officer view is not adaptive) |
 
 All people, claims and numbers are made up.
 

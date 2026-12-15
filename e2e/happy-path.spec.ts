@@ -23,7 +23,7 @@ async function signedIn(userId: string): Promise<APIRequestContext> {
 /** Runs the whole flow through the API and returns the claim id. */
 async function runFlow(): Promise<string> {
   // 1. Aina reports a claim.
-  const aina = await signedIn("u-aina");
+  const aina = await signedIn("aina");
   const created = await aina.post("/api/claims", {
     data: {
       what: "hit_while_parked", incidentAt: new Date(Date.now() - 2 * 3600_000).toISOString(), location: "Mall car park, Petaling Jaya",
@@ -33,11 +33,11 @@ async function runFlow(): Promise<string> {
   });
   expect(created.status()).toBe(201);
   const { claim } = await created.json();
-  expect(claim).toMatchObject({ status: "submitted", claimantId: "u-aina", estimatedSen: 85000 });
+  expect(claim).toMatchObject({ status: "submitted", claimantId: "aina", estimatedSen: 85000 });
   const id: string = claim.id;
 
   // 2. Impossible jump is refused, and Aina cannot take her own claim on.
-  const mei = await signedIn("u-meiling");
+  const mei = await signedIn("meiling");
   expect((await mei.post(`/api/claims/${id}/transition`, { data: { to: "approved", reason: "skip ahead" } })).status()).toBe(409);
   expect((await aina.post(`/api/claims/${id}/transition`, { data: { to: "in_review" } })).status()).toBe(403);
 
@@ -61,7 +61,7 @@ async function runFlow(): Promise<string> {
 
 test("happy path through the API: every step is saved in the claim history", async () => {
   const id = await runFlow();
-  const aina = await signedIn("u-aina");
+  const aina = await signedIn("aina");
   const res = await aina.get(`/api/claims/${id}`);
   expect(res.status()).toBe(200);
   const { claim, history, pins } = await res.json();
@@ -73,7 +73,7 @@ test("happy path through the API: every step is saved in the claim history", asy
   expect(pins.holder.kind).toBe("nobody");
 
   // Another claimant cannot read it (403), and the URL of a missing claim is 404.
-  const ahmad = await signedIn("u-ahmad");
+  const ahmad = await signedIn("ahmad");
   expect((await ahmad.get(`/api/claims/${id}`)).status()).toBe(403);
   expect((await ahmad.get("/api/claims/TN-9999")).status()).toBe(404);
 });
@@ -86,7 +86,7 @@ async function signInInBrowser(page: Page, userId: string) {
 // Needs LANE C's /claim/[id] page. Selectors are role/text based so they survive styling changes.
 test("claimant tracker shows Approved and the history rows", async ({ page }) => {
   const id = await runFlow();
-  await signInInBrowser(page, "u-aina");
+  await signInInBrowser(page, "aina");
   await page.goto(`/claim/${id}`);
 
   await expect(page.getByText("Approved").first()).toBeVisible();
